@@ -5,24 +5,18 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Schema;
-use Spatie\Permission\Traits\HasRoles;
+use Spatie\Permission\Models\Role;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, Notifiable;
 
-    public const ROLE_USER = 'user';
     public const ROLE_ADMIN = 'Admin system';
     public const ROLE_ANALYST = 'Spatial Temporal Analyst';
-
-    public const ROLE_LABELS = [
-        self::ROLE_USER => 'User',
-        self::ROLE_ADMIN => 'Admin system',
-    ];
 
     /**
      * The attributes that are mass assignable.
@@ -55,19 +49,13 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'role_id' => 'integer',
         ];
     }
 
     public function isAdmin(): bool
     {
-        if (Schema::hasTable(config('permission.table_names.roles'))) {
-            return $this->getRoleNames()->contains(
-                fn (string $role): bool => self::isAdminRoleName($role)
-            );
-        }
-
-        return Schema::hasColumn($this->getTable(), 'role')
-            && $this->role === self::ROLE_ADMIN;
+        return self::isAdminRoleId($this->role_id);
     }
         public function isAnalyst(): bool
     {
@@ -75,24 +63,28 @@ class User extends Authenticatable
     }
     public function currentRoleValue(): string
     {
-        return $this->getRoleNames()->first()
-            ?? (Schema::hasColumn($this->getTable(), 'role') ? $this->role : null)
-            ?? self::ROLE_USER;
+        return $this->belongsTo(Role::class);
     }
 
     public function currentRoleLabel(): string
     {
-        if (Schema::hasTable(config('permission.table_names.roles'))) {
-            return $this->getRoleNames()->join(', ') ?: self::ROLE_LABELS[self::ROLE_USER];
-        }
-
-        $role = $this->currentRoleValue();
-
-        return self::ROLE_LABELS[$role] ?? ucfirst(str_replace('-', ' ', $role));
+        return $this->role?->name ?? 'Belum diberi role';
     }
 
-    public static function isAdminRoleName(string $roleName): bool
+    public static function adminRoleId(): ?int
     {
-        return mb_strtolower(trim($roleName)) === mb_strtolower(self::ROLE_ADMIN);
+        $roleId = Role::query()
+            ->where('name', self::ROLE_ADMIN)
+            ->where('guard_name', 'web')
+            ->value('id');
+
+        return $roleId === null ? null : (int) $roleId;
+    }
+
+    public static function isAdminRoleId(int|string|null $roleId): bool
+    {
+        $adminRoleId = self::adminRoleId();
+
+        return $adminRoleId !== null && $roleId !== null && (int) $roleId === $adminRoleId;
     }
 }
