@@ -13,7 +13,7 @@ class AdminController extends Controller
 {
     public function index(): View
     {
-        $users = User::with('roles')->orderBy('name')->paginate(15);
+        $users = User::with('role')->orderBy('name')->paginate(15);
         $roles = Role::query()->orderBy('name')->get(['id', 'name']);
 
         return view('admin.users.index', compact('users', 'roles'));
@@ -26,11 +26,12 @@ class AdminController extends Controller
         ]);
         $role = Role::query()->findOrFail($validated['role_id']);
 
-        if ($request->user()->is($user) && ! User::isAdminRoleName($role->name)) {
+        if ($request->user()->is($user) && ! User::isAdminRoleId($role->id)) {
             return back()->with('error', 'Anda tidak dapat menurunkan role akun Anda sendiri.');
         }
 
-        $user->syncRoles([$role]);
+        $user->role()->associate($role);
+        $user->save();
 
         return back()->with('status', "Role {$user->name} diubah menjadi {$role->name}.");
     }
@@ -41,7 +42,7 @@ class AdminController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun sendiri.');
         }
 
-        if ($user->isAdmin() && User::role(User::ROLE_ADMIN)->count() <= 1) {
+        if ($user->isAdmin() && User::where('role_id', User::adminRoleId())->count() <= 1) {
             return back()->with('error', 'Akun admin terakhir tidak dapat dihapus.');
         }
 
