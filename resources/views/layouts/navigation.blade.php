@@ -17,9 +17,18 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
-                    @if (Auth::user()->isAdmin())
-                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.*')">
+                                        @if (Auth::user()->isAdmin())
+                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                             {{ __('Kelola Role') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.event-classifications.index')" :active="request()->routeIs('admin.event-classifications.*')">
+                            {{ __('Klasifikasi Event') }}
+                        </x-nav-link>
+                    @endif
+
+                    @if (Auth::user()->isAnalyst())
+                        <x-nav-link :href="route('events.verification.index')" :active="request()->routeIs('events.verification.*')">
+                            {{ __('Verifikasi Event') }}
                         </x-nav-link>
                     @endif
                 </div>
@@ -29,9 +38,18 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
 
-            @if (Auth::user()->isAdmin())
-                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.*')">
+                        @if (Auth::user()->isAdmin())
+                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                     {{ __('Kelola Role') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.event-classifications.index')" :active="request()->routeIs('admin.event-classifications.*')">
+                    {{ __('Klasifikasi Event') }}
+                </x-responsive-nav-link>
+            @endif
+
+            @if (Auth::user()->isAnalyst())
+                <x-responsive-nav-link :href="route('events.verification.index')" :active="request()->routeIs('events.verification.*')">
+                    {{ __('Verifikasi Event') }}
                 </x-responsive-nav-link>
             @endif
         </div>

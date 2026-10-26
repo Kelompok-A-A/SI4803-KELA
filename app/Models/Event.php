@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\EventFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Event extends Model
+{
+    /** @use HasFactory<EventFactory> */
+    use HasFactory;
+
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_APPROVED = 'approved';
+    public const STATUS_REJECTED = 'rejected';
+
+    public const STATUS_LABELS = [
+        self::STATUS_PENDING => 'Menunggu verifikasi',
+        self::STATUS_APPROVED => 'Disetujui',
+        self::STATUS_REJECTED => 'Ditolak',
+    ];
+
+    protected $fillable = [
+        'title',
+        'description',
+        'occurred_at',
+        'latitude',
+        'longitude',
+        'event_classification_id',
+        'recorded_by',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'occurred_at' => 'datetime',
+            'verified_at' => 'datetime',
+        ];
+    }
+
+    public function classification(): BelongsTo
+    {
+        return $this->belongsTo(EventClassification::class, 'event_classification_id');
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? ucfirst($this->status);
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_PENDING);
+    }
+
+    /**
+     * Hanya event yang sudah divalidasi analis yang boleh masuk analisis.
+     * Fitur analisis/peta/dashboard sebaiknya selalu memakai scope ini.
+     */
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_APPROVED);
+    }
+}

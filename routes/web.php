@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\EventVerificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +27,15 @@ Route::middleware(['auth', 'admin'])
         Route::get('/users', [AdminController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [AdminController::class, 'updateRole'])->name('users.role.update');
         Route::delete('/users/{user}', [AdminController::class, 'destroy'])->name('users.destroy');
+
+        // PBI #7 - Master data klasifikasi event
+        Route::resource('event-classifications', EventClassificationController::class)
+            ->except(['show']);
     });
 
-require __DIR__.'/auth.php';
+require __DIR__.'/auth.php'; 
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/event-verifications', [EventVerificationController::class, 'index'])->name('event-verifications.index');
+    Route::patch('/event-verifications/{event}/approve', [EventVerificationController::class, 'approve'])->name('event-verifications.approve');
+    Route::patch('/event-verifications/{event}/reject', [EventVerificationController::class, 'reject'])->name('event-verifications.reject');
+});

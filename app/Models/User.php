@@ -16,6 +16,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'Admin system';
+    public const ROLE_ANALYST = 'Spatial Temporal Analyst';
 
     /**
      * The attributes that are mass assignable.
@@ -56,8 +57,11 @@ class User extends Authenticatable
     {
         return self::isAdminRoleId($this->role_id);
     }
-
-    public function role(): BelongsTo
+        public function isAnalyst(): bool
+    {
+        return $this->hasRole(self::ROLE_ANALYST);
+    }
+    public function currentRoleValue(): string
     {
         return $this->belongsTo(Role::class);
     }
