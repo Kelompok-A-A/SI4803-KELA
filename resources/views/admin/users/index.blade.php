@@ -68,10 +68,11 @@
                                                 @method('PATCH')
 
                                                 <label for="role-{{ $user->id }}" class="sr-only">Role untuk {{ $user->name }}</label>
-                                                <select id="role-{{ $user->id }}" name="role_id"
+                                                <select id="role-{{ $user->id }}" name="role_id" required
                                                         class="rounded-xl border-slate-300 bg-white py-2 text-sm text-slate-900 shadow-sm focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-500 dark:focus:ring-teal-500">
+                                                    <option value="" disabled @selected($user->role_id === null)>Pilih role</option>
                                                     @foreach ($roles as $role)
-                                                        <option value="{{ $role->id }}" @selected($user->roles->contains('id', $role->id))>{{ $role->name }}</option>
+                                                        <option value="{{ $role->id }}" @selected($user->role_id === $role->id)>{{ $role->name }}</option>
                                                     @endforeach
                                                 </select>
 

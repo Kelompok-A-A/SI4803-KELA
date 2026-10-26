@@ -27,7 +27,10 @@ class AdminUserSeeder extends Seeder
             ]
         );
 
-        $user->assignRole($role);
+        if ($user->role_id !== $role->id) {
+            $user->role()->associate($role);
+            $user->save();
+        }
 
         $this->command->info('Admin account created: admin@sigupm.test / Admin12345! (Admin system)');
     }
