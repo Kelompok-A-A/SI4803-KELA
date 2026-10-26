@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\EventVerificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +27,21 @@ Route::middleware(['auth', 'admin'])
         Route::get('/users', [AdminController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [AdminController::class, 'updateRole'])->name('users.role.update');
         Route::delete('/users/{user}', [AdminController::class, 'destroy'])->name('users.destroy');
+
+        // PBI #7 - Master data klasifikasi event
+        Route::resource('event-classifications', EventClassificationController::class)
+            ->except(['show']);
+    });
+
+// PBI #8 - Verifikasi event oleh Spatial Temporal Analyst
+Route::middleware(['auth', 'role:Spatial Temporal Analyst'])
+    ->prefix('events/verification')
+    ->name('events.verification.')
+    ->group(function () {
+        Route::get('/', [EventVerificationController::class, 'index'])->name('index');
+        Route::get('/{event}', [EventVerificationController::class, 'show'])->name('show');
+        Route::patch('/{event}/approve', [EventVerificationController::class, 'approve'])->name('approve');
+        Route::patch('/{event}/reject', [EventVerificationController::class, 'reject'])->name('reject');
     });
 
 require __DIR__.'/auth.php';

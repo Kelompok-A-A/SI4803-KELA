@@ -17,6 +17,7 @@ class User extends Authenticatable
 
     public const ROLE_USER = 'user';
     public const ROLE_ADMIN = 'Admin system';
+    public const ROLE_ANALYST = 'Spatial Temporal Analyst';
 
     public const ROLE_LABELS = [
         self::ROLE_USER => 'User',
@@ -68,7 +69,10 @@ class User extends Authenticatable
         return Schema::hasColumn($this->getTable(), 'role')
             && $this->role === self::ROLE_ADMIN;
     }
-
+        public function isAnalyst(): bool
+    {
+        return $this->hasRole(self::ROLE_ANALYST);
+    }
     public function currentRoleValue(): string
     {
         return $this->getRoleNames()->first()
