@@ -33,9 +33,15 @@ Route::middleware(['auth', 'admin'])
             ->except(['show']);
     });
 
-require __DIR__.'/auth.php'; 
-Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/event-verifications', [EventVerificationController::class, 'index'])->name('event-verifications.index');
-    Route::patch('/event-verifications/{event}/approve', [EventVerificationController::class, 'approve'])->name('event-verifications.approve');
-    Route::patch('/event-verifications/{event}/reject', [EventVerificationController::class, 'reject'])->name('event-verifications.reject');
-});
+// PBI #8 - Verifikasi event oleh Spatial Temporal Analyst
+Route::middleware(['auth', 'role:Spatial Temporal Analyst'])
+    ->prefix('events/verification')
+    ->name('events.verification.')
+    ->group(function () {
+        Route::get('/', [EventVerificationController::class, 'index'])->name('index');
+        Route::get('/{event}', [EventVerificationController::class, 'show'])->name('show');
+        Route::patch('/{event}/approve', [EventVerificationController::class, 'approve'])->name('approve');
+        Route::patch('/{event}/reject', [EventVerificationController::class, 'reject'])->name('reject');
+    });
+
+require __DIR__.'/auth.php';
