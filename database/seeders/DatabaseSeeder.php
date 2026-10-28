@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -15,13 +16,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        $this->call(EventClassificationSeeder::class);
-
-        User::factory()->create([
-            'name' => 'User',
-            'email' => 'test@example.com',
+        $this->call([
+            RoleSeeder::class,
+            EventClassificationSeeder::class,
         ]);
+
+        // Akun DUMMY untuk pengembangan lokal saja (satu per peran),
+        // bukan data resmi. Tidak dibuat di lingkungan selain "local".
+        // Login: <peran>@example.com, kata sandi: password
+        if (app()->environment('local')) {
+            foreach (Role::DEFINITIONS as $name => $label) {
+                $user = User::firstOrCreate(
+                    ['email' => "{$name}@example.com"],
+                    ['name' => "{$label} (dummy)", 'password' => 'password'],
+                );
+
+                $user->assignRole($name);
+            }
+        }
     }
-}
+} 

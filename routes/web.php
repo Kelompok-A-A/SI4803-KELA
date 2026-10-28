@@ -34,7 +34,7 @@ Route::middleware(['auth', 'admin'])
     });
 
 // PBI #8 - Verifikasi event oleh Spatial Temporal Analyst
-Route::middleware(['auth', 'role:Spatial Temporal Analyst'])
+Route::middleware(['auth', 'role:analyst'])
     ->prefix('events/verification')
     ->name('events.verification.')
     ->group(function () {

@@ -1,4 +1,4 @@
-﻿<x-app-layout>
+<x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <h2 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
@@ -81,4 +81,3 @@
         </div>
     </div>
 </x-app-layout>
-'@ | Set-Content -Encoding UTF8 resources\views\admin\event-classifications\index.blade.php

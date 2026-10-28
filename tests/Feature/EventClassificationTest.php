@@ -4,14 +4,22 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventClassification;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class EventClassificationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Peran sudah diisi oleh migration; ini hanya memastikan lengkap.
+        Role::syncDefinitions();
+    }
 
     public function test_guest_is_redirected_to_login(): void
     {
@@ -127,7 +135,7 @@ class EventClassificationTest extends TestCase
     private function admin(): User
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::firstOrCreate(['name' => 'Admin system', 'guard_name' => 'web']));
+        $admin->assignRole(Role::ADMIN);
 
         return $admin;
     }
