@@ -6,6 +6,7 @@ use App\Http\Controllers\EventVerificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RegionAssignmentController;
+use App\Http\Controllers\EventRecordController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -53,6 +54,16 @@ Route::middleware(['auth', 'role:analyst'])
         Route::get('/', [RegionAssignmentController::class, 'index'])->name('index');
         Route::post('/', [RegionAssignmentController::class, 'store'])->name('store');
         Route::delete('/{assignment}', [RegionAssignmentController::class, 'destroy'])->name('destroy');
+    });
+
+    //Pencatatan event sosial oleh Community Chronicler
+    Route::middleware(['auth', 'role:chronicler'])
+    ->prefix('events/record')
+    ->name('events.record.')
+    ->group(function () {
+        Route::get('/', [EventRecordController::class, 'index'])->name('index');
+        Route::get('/create', [EventRecordController::class, 'create'])->name('create');
+        Route::post('/', [EventRecordController::class, 'store'])->name('store');
     });
 
 require __DIR__.'/auth.php';

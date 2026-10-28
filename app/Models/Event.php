@@ -29,6 +29,7 @@ class Event extends Model
         'occurred_at',
         'latitude',
         'longitude',
+        'region_id',
         'event_classification_id',
         'recorded_by',
         'status',
@@ -45,6 +46,11 @@ class Event extends Model
     public function classification(): BelongsTo
     {
         return $this->belongsTo(EventClassification::class, 'event_classification_id');
+    }
+
+        public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
     }
 
     public function recorder(): BelongsTo
