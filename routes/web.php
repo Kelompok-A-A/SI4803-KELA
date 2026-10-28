@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\EventVerificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\RegionAssignmentController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -42,6 +43,16 @@ Route::middleware(['auth', 'role:analyst'])
         Route::get('/{event}', [EventVerificationController::class, 'show'])->name('show');
         Route::patch('/{event}/approve', [EventVerificationController::class, 'approve'])->name('approve');
         Route::patch('/{event}/reject', [EventVerificationController::class, 'reject'])->name('reject');
+    });
+
+// PBI #3 - Penugasan pencatat ke wilayah oleh Spatial Temporal Analyst
+Route::middleware(['auth', 'role:analyst'])
+    ->prefix('region-assignments')
+    ->name('region-assignments.')
+    ->group(function () {
+        Route::get('/', [RegionAssignmentController::class, 'index'])->name('index');
+        Route::post('/', [RegionAssignmentController::class, 'store'])->name('store');
+        Route::delete('/{assignment}', [RegionAssignmentController::class, 'destroy'])->name('destroy');
     });
 
 require __DIR__.'/auth.php';

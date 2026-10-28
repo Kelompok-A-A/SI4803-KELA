@@ -52,7 +52,7 @@ return [
         [
             'label'       => 'Penugasan pencatat',
             'description' => 'Tugaskan pencatat ke wilayah tertentu.',
-            'route'       => null,
+            'route'       => 'region-assignments.index',
             'roles'       => ['analyst'],
         ],
         [
