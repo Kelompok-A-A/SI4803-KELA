@@ -32,7 +32,7 @@ return [
         [
             'label'       => 'Catat event sosial',
             'description' => 'Catat event beserta koordinat lokasi dan waktu kejadian.',
-            'route'       => null,
+            'route'       => 'events.record.index',
             'roles'       => ['chronicler'],
         ],
         [
