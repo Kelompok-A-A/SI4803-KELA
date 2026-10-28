@@ -3,14 +3,22 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class EventVerificationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Peran sudah diisi oleh migration; ini hanya memastikan lengkap.
+        Role::syncDefinitions();
+    }
 
     public function test_guest_is_redirected_to_login(): void
     {
@@ -21,9 +29,9 @@ class EventVerificationTest extends TestCase
     {
         $event = Event::factory()->create();
 
-        foreach (['Admin system', 'Pencatat Lapangan', 'Policy Maker'] as $roleName) {
+        foreach ([Role::ADMIN, Role::CHRONICLER, Role::LEADER] as $roleName) {
             $user = User::factory()->create();
-            $user->assignRole(Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']));
+            $user->assignRole($roleName);
 
             $this->actingAs($user)->get('/events/verification')->assertForbidden();
             $this->actingAs($user)->get("/events/verification/{$event->id}")->assertForbidden();
@@ -156,7 +164,7 @@ class EventVerificationTest extends TestCase
     private function analyst(): User
     {
         $user = User::factory()->create();
-        $user->assignRole(Role::firstOrCreate(['name' => 'Spatial Temporal Analyst', 'guard_name' => 'web']));
+        $user->assignRole(Role::ANALYST);
 
         return $user;
     }

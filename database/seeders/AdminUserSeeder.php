@@ -2,36 +2,34 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 
 class AdminUserSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Membuat akun admin pengembangan. Aman dijalankan berulang kali.
+     * Hanya untuk lokal: jangan dipakai di lingkungan produksi.
      */
     public function run(): void
     {
-        $role = Role::firstOrCreate([
-            'name' => 'Admin system',
-            'guard_name' => 'web',
-        ]);
+        Role::syncDefinitions();
+
         $user = User::firstOrCreate(
             ['email' => 'admin@sigupm.test'],
             [
                 'name' => 'Admin SIGUPM',
-                'password' => Hash::make('Admin12345!'),
-                'email_verified_at' => now(),
+                'password' => 'Admin12345!',
             ]
         );
 
-        if ($user->role_id !== $role->id) {
-            $user->role()->associate($role);
-            $user->save();
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
         }
 
-        $this->command->info('Admin account created: admin@sigupm.test / Admin12345! (Admin system)');
+        $user->assignRole(Role::ADMIN);
+
+        $this->command->info('Admin account ready: admin@sigupm.test / Admin12345! (Admin system)');
     }
 }

@@ -2,24 +2,29 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Models\Role;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    public const ROLE_ADMIN = 'Admin system';
-    public const ROLE_ANALYST = 'Spatial Temporal Analyst';
+    public const ROLE_USER = Role::USER;
+    public const ROLE_ADMIN = Role::ADMIN;
+    public const ROLE_CHRONICLER = Role::CHRONICLER;
+    public const ROLE_ANALYST = Role::ANALYST;
+    public const ROLE_LEADER = Role::LEADER;
+
+    public const ROLE_LABELS = Role::DEFINITIONS;
 
     /**
      * The attributes that are mass assignable.
+     * 'role_id' sengaja tidak dimasukkan agar peran tidak bisa diubah
+     * lewat mass assignment; gunakan assignRole().
      *
      * @var list<string>
      */
@@ -49,42 +54,100 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'role_id' => 'integer',
         ];
     }
 
-    public function isAdmin(): bool
+    protected static function booted(): void
     {
-        return self::isAdminRoleId($this->role_id);
+        // Akun baru otomatis berperan "user".
+        static::creating(function (User $user) {
+            if ($user->role_id === null) {
+                $user->role_id = Role::where('name', Role::USER)->value('id');
+            }
+        });
     }
-        public function isAnalyst(): bool
-    {
-        return $this->hasRole(self::ROLE_ANALYST);
-    }
-    public function currentRoleValue(): string
+
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /**
+     * Ubah peran akun. $roleName adalah nama peran (slug), mis. 'admin'.
+     */
+    public function assignRole(string $roleName): void
+    {
+        $role = Role::where('name', $roleName)->firstOrFail();
+
+        $this->role()->associate($role)->save();
+    }
+
+    public function hasRole(string $roleName): bool
+    {
+        return $this->currentRoleValue() === $roleName;
+    }
+
+    /**
+     * Bisa dipanggil hasAnyRole(['admin', 'analyst']) atau hasAnyRole('admin', 'analyst').
+     */
+    public function hasAnyRole(array|string ...$roles): bool
+    {
+        $names = collect($roles)->flatten()->all();
+
+        return in_array($this->currentRoleValue(), $names, true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(Role::ADMIN);
+    }
+
+    public function isAnalyst(): bool
+    {
+        return $this->hasRole(Role::ANALYST);
+    }
+
+    public function isChronicler(): bool
+    {
+        return $this->hasRole(Role::CHRONICLER);
+    }
+
+    public function isLeader(): bool
+    {
+        return $this->hasRole(Role::LEADER);
+    }
+
+    public function currentRoleValue(): string
+    {
+        return $this->role?->name ?? Role::USER;
+    }
+
     public function currentRoleLabel(): string
     {
-        return $this->role?->name ?? 'Belum diberi role';
+        return $this->role?->label ?? Role::DEFINITIONS[Role::USER];
+    }
+
+    /** Dipakai di dashboard: Auth::user()->role_label */
+    public function getRoleLabelAttribute(): string
+    {
+        return $this->currentRoleLabel();
     }
 
     public static function adminRoleId(): ?int
     {
-        $roleId = Role::query()
-            ->where('name', self::ROLE_ADMIN)
-            ->where('guard_name', 'web')
-            ->value('id');
-
-        return $roleId === null ? null : (int) $roleId;
+        return Role::where('name', Role::ADMIN)->value('id');
     }
 
-    public static function isAdminRoleId(int|string|null $roleId): bool
+    public static function isAdminRoleId(int $roleId): bool
     {
-        $adminRoleId = self::adminRoleId();
+        return $roleId === static::adminRoleId();
+    }
 
-        return $adminRoleId !== null && $roleId !== null && (int) $roleId === $adminRoleId;
+    public static function isAdminRoleName(string $roleName): bool
+    {
+        $name = mb_strtolower(trim($roleName));
+
+        return $name === Role::ADMIN
+            || $name === mb_strtolower(Role::DEFINITIONS[Role::ADMIN]);
     }
 }
