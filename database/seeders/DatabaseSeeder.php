@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             EventClassificationSeeder::class,
+            RegionSeeder::class,
         ]);
 
         // Akun DUMMY untuk pengembangan lokal saja (satu per peran),
