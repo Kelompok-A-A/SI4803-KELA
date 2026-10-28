@@ -64,7 +64,7 @@ return [
         [
             'label'       => 'Kronologi kejadian',
             'description' => 'Lihat data kejadian secara kronologis.',
-            'route'       => null,
+            'route'       => 'events.chronology.index',
             'roles'       => ['analyst'],
         ],
         [

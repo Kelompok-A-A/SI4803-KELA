@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\EventChronologyController;
 use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\EventVerificationController;
@@ -64,6 +64,14 @@ Route::middleware(['auth', 'role:analyst'])
         Route::get('/', [EventRecordController::class, 'index'])->name('index');
         Route::get('/create', [EventRecordController::class, 'create'])->name('create');
         Route::post('/', [EventRecordController::class, 'store'])->name('store');
+    });
+
+    // PBI #9 - Data kronologis kejadian oleh Spatial Temporal Analyst
+    Route::middleware(['auth', 'role:analyst'])
+    ->prefix('events/chronology')
+    ->name('events.chronology.')
+    ->group(function () {
+        Route::get('/', [EventChronologyController::class, 'index'])->name('index');
     });
 
 require __DIR__.'/auth.php';
