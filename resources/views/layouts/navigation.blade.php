@@ -1,3 +1,9 @@
+@php
+    $menuItems = \App\Support\Navigation::forUser(Auth::user());
+    $featureActive = collect($menuItems)->contains(
+        fn ($item) => $item['url'] && str_starts_with(request()->url(), $item['url'])
+    );
+@endphp
 <nav x-data="{ open: false }" class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
     <!-- Primary Navigation Menu -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -17,10 +23,35 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
-                    @if (Auth::user()->isAdmin())
-                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.*')">
-                            {{ __('Kelola Role') }}
-                        </x-nav-link>
+                    <!-- Menu fitur sesuai peran -->
+                    @if (count($menuItems) > 0)
+                        <x-dropdown align="left" width="w-72">
+                            <x-slot name="trigger">
+                                <button type="button" class="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 transition duration-150 ease-in-out {{ $featureActive ? 'bg-teal-50 text-teal-800 dark:bg-teal-500/10 dark:text-teal-300' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white' }}">
+                                    <span>{{ __('Fitur') }}</span>
+                                    <svg class="fill-current h-4 w-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </x-slot>
+
+                            <x-slot name="content">
+                                <div class="w-72 max-w-[calc(100vw-2rem)]">
+                                        @foreach ($menuItems as $item)
+                                            @if ($item['url'])
+                                                <x-dropdown-link :href="$item['url']">
+                                                    {{ $item['label'] }}
+                                                </x-dropdown-link>
+                                            @else
+                                                <span class="flex cursor-not-allowed items-center justify-between gap-2 px-4 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
+                                                    <span>{{ $item['label'] }}</span>
+                                                    <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">Segera hadir</span>
+                                                </span>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                            </x-slot>
+                        </x-dropdown>
                     @endif
                 </div>
             </div>
@@ -40,6 +71,10 @@
                     </x-slot>
 
                     <x-slot name="content">
+                        <div class="border-b border-slate-200 px-4 py-2 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                            Peran: {{ Auth::user()->role_label }}
+                        </div>
+
                         <x-dropdown-link :href="route('profile.edit')">
                             {{ __('Profile') }}
                         </x-dropdown-link>
@@ -77,11 +112,18 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
 
-            @if (Auth::user()->isAdmin())
-                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.*')">
-                    {{ __('Kelola Role') }}
-                </x-responsive-nav-link>
-            @endif
+            @foreach ($menuItems as $item)
+                @if ($item['url'])
+                    <x-responsive-nav-link :href="$item['url']" :active="str_starts_with(request()->url(), $item['url'])">
+                        {{ $item['label'] }}
+                    </x-responsive-nav-link>
+                @else
+                    <span class="block cursor-not-allowed ps-3 pe-4 py-2 text-base font-medium text-slate-400 dark:text-slate-500" aria-disabled="true">
+                        {{ $item['label'] }}
+                        <span class="ms-1 text-xs">(Segera hadir)</span>
+                    </span>
+                @endif
+            @endforeach
         </div>
 
         <!-- Responsive Settings Options -->
@@ -89,6 +131,7 @@
             <div class="px-4">
                 <div class="font-semibold text-base text-slate-900 dark:text-slate-100">{{ Auth::user()->name }}</div>
                 <div class="font-medium text-sm text-slate-500">{{ Auth::user()->email }}</div>
+                <div class="mt-1 text-xs text-slate-500">Peran: {{ Auth::user()->role_label }}</div>
             </div>
 
             <div class="mt-3 space-y-1 px-3">

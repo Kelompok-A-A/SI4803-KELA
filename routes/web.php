@@ -1,8 +1,12 @@
 <?php
-
+use App\Http\Controllers\EventChronologyController;
+use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\EventVerificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\RegionAssignmentController;
+use App\Http\Controllers\EventRecordController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -25,6 +29,49 @@ Route::middleware(['auth', 'admin'])
         Route::get('/users', [AdminController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [AdminController::class, 'updateRole'])->name('users.role.update');
         Route::delete('/users/{user}', [AdminController::class, 'destroy'])->name('users.destroy');
+
+        // PBI #7 - Master data klasifikasi event
+        Route::resource('event-classifications', EventClassificationController::class)
+            ->except(['show']);
+    });
+
+// PBI #8 - Verifikasi event oleh Spatial Temporal Analyst
+Route::middleware(['auth', 'role:analyst'])
+    ->prefix('events/verification')
+    ->name('events.verification.')
+    ->group(function () {
+        Route::get('/', [EventVerificationController::class, 'index'])->name('index');
+        Route::get('/{event}', [EventVerificationController::class, 'show'])->name('show');
+        Route::patch('/{event}/approve', [EventVerificationController::class, 'approve'])->name('approve');
+        Route::patch('/{event}/reject', [EventVerificationController::class, 'reject'])->name('reject');
+    });
+
+// PBI #3 - Penugasan pencatat ke wilayah oleh Spatial Temporal Analyst
+Route::middleware(['auth', 'role:analyst'])
+    ->prefix('region-assignments')
+    ->name('region-assignments.')
+    ->group(function () {
+        Route::get('/', [RegionAssignmentController::class, 'index'])->name('index');
+        Route::post('/', [RegionAssignmentController::class, 'store'])->name('store');
+        Route::delete('/{assignment}', [RegionAssignmentController::class, 'destroy'])->name('destroy');
+    });
+
+    //Pencatatan event sosial oleh Community Chronicler
+    Route::middleware(['auth', 'role:chronicler'])
+    ->prefix('events/record')
+    ->name('events.record.')
+    ->group(function () {
+        Route::get('/', [EventRecordController::class, 'index'])->name('index');
+        Route::get('/create', [EventRecordController::class, 'create'])->name('create');
+        Route::post('/', [EventRecordController::class, 'store'])->name('store');
+    });
+
+    // PBI #9 - Data kronologis kejadian oleh Spatial Temporal Analyst
+    Route::middleware(['auth', 'role:analyst'])
+    ->prefix('events/chronology')
+    ->name('events.chronology.')
+    ->group(function () {
+        Route::get('/', [EventChronologyController::class, 'index'])->name('index');
     });
 
 require __DIR__.'/auth.php';
