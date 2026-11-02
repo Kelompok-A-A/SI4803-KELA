@@ -70,7 +70,7 @@ return [
         [
             'label'       => 'Perbandingan peta multi-temporal',
             'description' => 'Bandingkan peta antarperiode waktu.',
-            'route'       => null,
+            'route'       => 'events.map-comparison.index',
             'roles'       => ['analyst'],
         ],
         [

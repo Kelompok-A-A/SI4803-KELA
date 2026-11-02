@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\MapComparisonController;
 use App\Http\Controllers\EventChronologyController;
 use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
@@ -75,3 +76,10 @@ Route::middleware(['auth', 'role:analyst'])
     });
 
 require __DIR__.'/auth.php';
+// PBI #10 - Perbandingan peta multi-temporal oleh Spatial Temporal Analyst
+    Route::middleware(['auth', 'role:analyst'])
+    ->prefix('events/map-comparison')
+    ->name('events.map-comparison.')
+    ->group(function () {
+        Route::get('/', [MapComparisonController::class, 'index'])->name('index');
+    });
