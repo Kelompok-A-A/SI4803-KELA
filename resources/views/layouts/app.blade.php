@@ -7,16 +7,21 @@
 
         <title>SIGUPM</title>
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <style>body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }</style>
+
+        <style>
+            body {
+                font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+            }
+        </style>
     </head>
+
     <body class="antialiased text-slate-900 dark:text-slate-100">
         <div class="min-h-screen bg-slate-50 dark:bg-slate-950">
+
             @include('layouts.navigation')
 
             <!-- Page Heading -->
@@ -26,12 +31,25 @@
                         {{ $header }}
                     </div>
                 </header>
+            @else
+                @hasSection('header')
+                    <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                        <div class="max-w-5xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                            @yield('header')
+                        </div>
+                    </header>
+                @endif
             @endisset
 
             <!-- Page Content -->
             <main>
-                {{ $slot }}
+                @isset($slot)
+                    {{ $slot }}
+                @else
+                    @yield('content')
+                @endisset
             </main>
+
         </div>
     </body>
 </html>

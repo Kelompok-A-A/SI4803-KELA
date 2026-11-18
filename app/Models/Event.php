@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Event extends Model
 {
@@ -48,7 +50,7 @@ class Event extends Model
         return $this->belongsTo(EventClassification::class, 'event_classification_id');
     }
 
-        public function region(): BelongsTo
+    public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);
     }
@@ -61,6 +63,17 @@ class Event extends Model
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function socialGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(SocialGroup::class, 'event_social_group')
+            ->withTimestamps();
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(EventAttachment::class);
     }
 
     public function isPending(): bool
@@ -80,7 +93,6 @@ class Event extends Model
 
     /**
      * Hanya event yang sudah divalidasi analis yang boleh masuk analisis.
-     * Fitur analisis/peta/dashboard sebaiknya selalu memakai scope ini.
      */
     public function scopeApproved(Builder $query): Builder
     {
