@@ -1,4 +1,3 @@
-
 <?php
 
 /*
@@ -9,7 +8,7 @@
 | - 'roles' harus sama dengan kunci di App\Models\User::ROLES.
 | - Selama 'route' bernilai null, menu tampil sebagai "Segera hadir".
 | - Saat sebuah fitur selesai, pemilik fitur cukup mengisi 'route' dengan
-|   nama route-nya. Tidak perlu mengubah Blade.
+|   nama route-nya (misalnya 'events.create'). Tidak perlu mengubah Blade.
 |
 */
 
@@ -28,12 +27,6 @@ return [
             'route'       => 'admin.event-classifications.index',
             'roles'       => ['admin'],
         ],
-        [
-            'label'       => 'Profil kelompok sosial',
-            'description' => 'Kelola profil kelompok sosial dan lampiran bukti pendukung.',
-            'route'       => 'social-groups.index',
-            'roles'       => ['admin', 'chronicler'],
-        ],
 
         // Community Chronicler
         [
@@ -43,9 +36,15 @@ return [
             'roles'       => ['chronicler'],
         ],
         [
+            'label'       => 'Profil kelompok sosial',
+            'description' => 'Tambah profil kelompok sosial dan lampiran bukti pendukung.',
+            'route'       => null,
+            'roles'       => ['chronicler'],
+        ],
+        [
             'label'       => 'Klasifikasi event',
             'description' => 'Tandai event sebagai kejadian, prestasi, atau inovasi.',
-            'route'       => 'event-classifications.index',
+            'route'       => null,
             'roles'       => ['chronicler'],
         ],
 

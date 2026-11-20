@@ -18,9 +18,7 @@
                     Kembali ke daftar
                 </a>
             @else
-                <form method="POST"
-                      action="{{ route('events.record.store') }}"
-                      enctype="multipart/form-data"
+                <form method="POST" action="{{ route('events.record.store') }}"
                       class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
                     @csrf
 
@@ -87,47 +85,6 @@
                             @endforeach
                         </select>
                         <x-input-error :messages="$errors->get('event_classification_id')" class="mt-2" />
-                    </div>
-
-                    <!-- Kelompok sosial -->
-                    <div>
-                        <x-input-label for="social_group_ids" value="Kelompok sosial yang terlibat (opsional)" />
-
-                        <select id="social_group_ids" name="social_group_ids[]" multiple
-                                class="mt-1 block w-full rounded-xl border-slate-300 bg-white py-2.5 text-slate-900 shadow-sm focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-500 dark:focus:ring-teal-500">
-                            @foreach ($socialGroups as $socialGroup)
-                                <option value="{{ $socialGroup->id }}"
-                                    @selected(in_array($socialGroup->id, old('social_group_ids', [])))>
-                                    {{ $socialGroup->name }} - {{ $socialGroup->group_type }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            Tekan Ctrl (Windows) atau Command (Mac) untuk memilih lebih dari satu kelompok.
-                        </p>
-
-                        <x-input-error :messages="$errors->get('social_group_ids')" class="mt-2" />
-                        <x-input-error :messages="$errors->get('social_group_ids.*')" class="mt-2" />
-                    </div>
-
-                    <!-- Foto bukti -->
-                    <div>
-                        <x-input-label for="attachments" value="Foto bukti event (opsional)" />
-
-                        <input id="attachments"
-                               name="attachments[]"
-                               type="file"
-                               multiple
-                               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                               class="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-teal-50 file:px-4 file:py-2 file:font-semibold file:text-teal-700 hover:file:bg-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:file:bg-teal-500/10 dark:file:text-teal-300" />
-
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            Format JPG, JPEG, atau PNG. Maksimal 5 MB untuk setiap foto. Bisa memilih beberapa foto sekaligus.
-                        </p>
-
-                        <x-input-error :messages="$errors->get('attachments')" class="mt-2" />
-                        <x-input-error :messages="$errors->get('attachments.*')" class="mt-2" />
                     </div>
 
                     <div class="flex items-center gap-3">

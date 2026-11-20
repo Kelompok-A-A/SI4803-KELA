@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 class StoreEventRequest extends FormRequest
 {
-    /** Chronicler mengisi waktu dalam WIB; database menyimpan UTC. */
+    /** Chronicler mengisi waktu dalam WIB; database menyimpan UTC (sesuai config/app.php). */
     public const INPUT_TIMEZONE = 'Asia/Jakarta';
     public const INPUT_FORMAT = 'Y-m-d\TH:i';
 
@@ -27,12 +27,7 @@ class StoreEventRequest extends FormRequest
                 'required',
                 'date_format:' . self::INPUT_FORMAT,
                 function (string $attribute, mixed $value, \Closure $fail) {
-                    $time = Carbon::createFromFormat(
-                        self::INPUT_FORMAT,
-                        $value,
-                        self::INPUT_TIMEZONE
-                    );
-
+                    $time = Carbon::createFromFormat(self::INPUT_FORMAT, $value, self::INPUT_TIMEZONE);
                     if ($time->isFuture()) {
                         $fail('Waktu kejadian tidak boleh di masa depan.');
                     }
@@ -40,36 +35,14 @@ class StoreEventRequest extends FormRequest
             ],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-
-            // Wilayah harus benar-benar ditugaskan ke chronicler yang login.
+            // Wilayah harus benar-benar ditugaskan ke chronicler yang sedang login.
             'region_id' => [
                 'required',
                 'integer',
                 Rule::exists('region_assignments', 'region_id')
                     ->where('chronicler_id', $this->user()->id),
             ],
-
-            'event_classification_id' => [
-                'required',
-                'integer',
-                'exists:event_classifications,id',
-            ],
-
-            // Kelompok sosial yang terlibat dalam event.
-            'social_group_ids' => ['nullable', 'array'],
-            'social_group_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:social_groups,id',
-            ],
-
-            // Foto bukti event: JPG, JPEG, atau PNG, maksimal 5 MB per foto.
-            'attachments' => ['nullable', 'array'],
-            'attachments.*' => [
-                'image',
-                'mimes:jpg,jpeg,png',
-                'max:5120',
-            ],
+            'event_classification_id' => ['required', 'integer', 'exists:event_classifications,id'],
         ];
     }
 
@@ -91,12 +64,6 @@ class StoreEventRequest extends FormRequest
             'region_id.exists' => 'Wilayah tidak termasuk penugasan Anda.',
             'event_classification_id.required' => 'Klasifikasi event wajib dipilih.',
             'event_classification_id.exists' => 'Klasifikasi event tidak valid.',
-            'social_group_ids.array' => 'Format pilihan kelompok sosial tidak valid.',
-            'social_group_ids.*.exists' => 'Kelompok sosial yang dipilih tidak valid.',
-            'social_group_ids.*.distinct' => 'Kelompok sosial tidak boleh dipilih berulang.',
-            'attachments.*.image' => 'File bukti harus berupa gambar.',
-            'attachments.*.mimes' => 'Foto bukti harus berformat JPG, JPEG, atau PNG.',
-            'attachments.*.max' => 'Ukuran setiap foto maksimal 5 MB.',
         ];
     }
 

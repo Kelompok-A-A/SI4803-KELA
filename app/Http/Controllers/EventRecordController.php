@@ -6,7 +6,6 @@ use App\Http\Requests\StoreEventRequest;
 use App\Models\Event;
 use App\Models\EventClassification;
 use App\Models\Region;
-use App\Models\SocialGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,27 +33,16 @@ class EventRecordController extends Controller
             ->orderBy('name')
             ->get();
 
-        $classifications = EventClassification::query()
-            ->orderBy('name')
-            ->get();
+        $classifications = EventClassification::query()->orderBy('name')->get();
 
-        // Mengambil daftar kelompok sosial.
-        $socialGroups = SocialGroup::query()
-            ->orderBy('name')
-            ->get();
-
-        return view('events.create', compact(
-            'regions',
-            'classifications',
-            'socialGroups'
-        ));
+        return view('events.create', compact('regions', 'classifications'));
     }
 
     public function store(StoreEventRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
-        $event = Event::create([
+        Event::create([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'occurred_at' => $request->occurredAtUtc(),
@@ -66,21 +54,6 @@ class EventRecordController extends Controller
             'recorded_by' => $request->user()->id,
             'status' => Event::STATUS_PENDING,
         ]);
-
-        // Menghubungkan event dengan kelompok sosial yang dipilih.
-        $event->socialGroups()->sync($data['social_group_ids'] ?? []);
-
-        // Menyimpan foto bukti event.
-        foreach ($request->file('attachments', []) as $file) {
-            $path = $file->store('event-attachments', 'public');
-
-            $event->attachments()->create([
-                'file_path' => $path,
-                'original_name' => $file->getClientOriginalName(),
-                'mime_type' => $file->getMimeType(),
-                'file_size' => $file->getSize(),
-            ]);
-        }
 
         return redirect()
             ->route('events.record.index')
