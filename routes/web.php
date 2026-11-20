@@ -1,4 +1,5 @@
 <?php
+
 use App\Http\Controllers\EventChronologyController;
 use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
@@ -7,6 +8,9 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\EventRecordController;
+use App\Http\Controllers\SocialDynamicsController;
+use App\Http\Controllers\CommunityLeaderDashboardController;
+use App\Http\Controllers\CommunityLeaderMorphogeneticController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -30,12 +34,20 @@ Route::middleware(['auth', 'admin'])
         Route::patch('/users/{user}/role', [AdminController::class, 'updateRole'])->name('users.role.update');
         Route::delete('/users/{user}', [AdminController::class, 'destroy'])->name('users.destroy');
 
-        // PBI #7 - Master data klasifikasi event
         Route::resource('event-classifications', EventClassificationController::class)
             ->except(['show']);
     });
 
-// PBI #8 - Verifikasi event oleh Spatial Temporal Analyst
+// Community Leader dashboard
+Route::middleware(['auth', 'role:leader'])
+    ->prefix('leader')
+    ->name('leader.')
+    ->group(function () {
+        Route::get('/dashboard', [CommunityLeaderDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/morphogenetic', [CommunityLeaderMorphogeneticController::class, 'index'])->name('morphogenetic');
+    });
+
+// analyst verification
 Route::middleware(['auth', 'role:analyst'])
     ->prefix('events/verification')
     ->name('events.verification.')
@@ -46,7 +58,7 @@ Route::middleware(['auth', 'role:analyst'])
         Route::patch('/{event}/reject', [EventVerificationController::class, 'reject'])->name('reject');
     });
 
-// PBI #3 - Penugasan pencatat ke wilayah oleh Spatial Temporal Analyst
+// analyst region assignments
 Route::middleware(['auth', 'role:analyst'])
     ->prefix('region-assignments')
     ->name('region-assignments.')
@@ -56,8 +68,8 @@ Route::middleware(['auth', 'role:analyst'])
         Route::delete('/{assignment}', [RegionAssignmentController::class, 'destroy'])->name('destroy');
     });
 
-    //Pencatatan event sosial oleh Community Chronicler
-    Route::middleware(['auth', 'role:chronicler'])
+// chronicler event recording
+Route::middleware(['auth', 'role:chronicler'])
     ->prefix('events/record')
     ->name('events.record.')
     ->group(function () {
@@ -66,12 +78,27 @@ Route::middleware(['auth', 'role:analyst'])
         Route::post('/', [EventRecordController::class, 'store'])->name('store');
     });
 
-    // PBI #9 - Data kronologis kejadian oleh Spatial Temporal Analyst
-    Route::middleware(['auth', 'role:analyst'])
+// analyst chronology
+Route::middleware(['auth', 'role:analyst'])
     ->prefix('events/chronology')
     ->name('events.chronology.')
     ->group(function () {
         Route::get('/', [EventChronologyController::class, 'index'])->name('index');
+    });
+
+// analyst social dynamics
+Route::middleware(['auth', 'role:analyst'])
+    ->prefix('social-dynamics')
+    ->name('social-dynamics.')
+    ->group(function () {
+        Route::get('/', [SocialDynamicsController::class, 'index'])->name('index');
+        Route::post('/actors', [SocialDynamicsController::class, 'storeActor'])->name('actors.store');
+        Route::patch('/actors/{actor}', [SocialDynamicsController::class, 'updateActor'])->name('actors.update');
+        Route::delete('/actors/{actor}', [SocialDynamicsController::class, 'destroyActor'])->name('actors.destroy');
+        Route::post('/actors/{actor}/events', [SocialDynamicsController::class, 'attachEvent'])->name('actors.events.attach');
+        Route::post('/relationships', [SocialDynamicsController::class, 'storeRelationship'])->name('relationships.store');
+        Route::get('/network-data', [SocialDynamicsController::class, 'networkData'])->name('network-data');
+        Route::get('/temporal-analysis', [SocialDynamicsController::class, 'temporalAnalysis'])->name('temporal-analysis');
     });
 
 require __DIR__.'/auth.php';
