@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-<<<<<<< Updated upstream
 use App\Models\Event;
 use App\Models\Region;
+use App\Models\SocialActivity;
 use App\Models\SocialActor;
 use App\Models\SocialRelationship;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SocialDynamicsController extends Controller
 {
@@ -350,14 +351,7 @@ class SocialDynamicsController extends Controller
             'ended_relationship_details' => $endedRelationships,
         ]);
     }
-}
-=======
-use Illuminate\Http\Request;
-use App\Models\SocialActivity;
-use Illuminate\Support\Facades\DB;
 
-class SocialDynamicsController extends Controller
-{
     // Peran Spatial-Temporal Analyst: Menyimpan dan mengkategorikan aktivitas
     public function store(Request $request)
     {
@@ -380,15 +374,14 @@ class SocialDynamicsController extends Controller
     public function dashboard()
     {
         $totalActivities = SocialActivity::count();
-        
+
         // Ringkasan pergeseran struktur sosial berdasarkan kategori
         $categorySummary = SocialActivity::select('social_structure_category', DB::raw('count(*) as total'))
             ->groupBy('social_structure_category')
             ->get();
-        
+
         $recentActivities = SocialActivity::latest('activity_timestamp')->take(5)->get();
 
         return view('dashboard', compact('totalActivities', 'categorySummary', 'recentActivities'));
     }
 }
->>>>>>> Stashed changes
