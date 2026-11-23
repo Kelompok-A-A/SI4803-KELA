@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
 
 class Event extends Model
 {
@@ -53,6 +55,15 @@ class Event extends Model
         return $this->belongsTo(Region::class);
     }
 
+    public function socialActors(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            SocialActor::class,
+            'event_social_actor'
+        )->withPivot('participation_role')
+     ->withTimestamps();
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -77,6 +88,7 @@ class Event extends Model
     {
         return $query->where('status', self::STATUS_PENDING);
     }
+    
 
     /**
      * Hanya event yang sudah divalidasi analis yang boleh masuk analisis.
