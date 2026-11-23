@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            {{ __('Perbandingan Peta Multi-Temporal: Jawa Barat') }}
+            {{ __('Perbandingan Peta Multi-Temporal: Kota Bandung') }}
         </h2>
     </x-slot>
 
@@ -172,12 +172,12 @@
     <script>
         const dataA = @json($titikA);
         const dataB = @json($titikB);
-        const jabar = @json($jabar);
+        const batas = @json($batas);
 
-        // Batas Jawa Barat: [[selatan, barat], [utara, timur]]
-        const batasJabar = L.latLngBounds(
-            [jabar.lat_min, jabar.lng_min],
-            [jabar.lat_max, jabar.lng_max]
+        // Batas Kota Bandung: [[selatan, barat], [utara, timur]]
+        const batasWilayah = L.latLngBounds(
+            [batas.lat_min, batas.lng_min],
+            [batas.lat_max, batas.lng_max]
         );
 
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -186,15 +186,15 @@
 
         function buatPeta(id) {
             const m = L.map(id, {
-                minZoom: 8,
-                maxBounds: batasJabar.pad(0.1),
+                minZoom: 11,
+                maxBounds: batasWilayah.pad(0.1),
                 maxBoundsViscosity: 1.0
             });
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 18,
                 attribution: '&copy; OpenStreetMap'
             }).addTo(m);
-            m.fitBounds(batasJabar);
+            m.fitBounds(batasWilayah);
             return m;
         }
 
@@ -236,10 +236,8 @@
         }
         sinkronkan(petaA, petaB);
         sinkronkan(petaB, petaA);
-
-        // Opsional: batas kabupaten/kota Jabar.
-        // Taruh file GeoJSON di public/geojson/jabar.geojson; kalau tidak ada, dilewati.
-        fetch('/geojson/jabar.geojson')
+        
+        fetch('/geojson/bandung.geojson')
             .then((r) => (r.ok ? r.json() : null))
             .then((g) => {
                 if (!g) return;

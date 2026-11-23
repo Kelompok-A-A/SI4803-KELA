@@ -12,12 +12,11 @@ use Illuminate\View\View;
 
 class MapComparisonController extends Controller
 {
-    /** Kotak batas Provinsi Jawa Barat (perkiraan). */
-    private const JABAR = [
-        'lat_min' => -7.82,
-        'lat_max' => -5.90,
-        'lng_min' => 106.37,
-        'lng_max' => 108.85,
+    private const BANDUNG = [
+        'lat_min' => -7.05,
+        'lat_max' => -6.82,
+        'lng_min' => 107.52,
+        'lng_max' => 107.76,
     ];
 
     public function index(Request $request): View
@@ -47,8 +46,8 @@ class MapComparisonController extends Controller
         $ambil = fn (Carbon $dari, Carbon $sampai) => Event::query()
             ->approved()
             ->with(['classification', 'region'])
-            ->whereBetween('latitude', [self::JABAR['lat_min'], self::JABAR['lat_max']])
-            ->whereBetween('longitude', [self::JABAR['lng_min'], self::JABAR['lng_max']])
+            ->whereBetween('latitude', [self::BANDUNG['lat_min'], self::BANDUNG['lat_max']])
+            ->whereBetween('longitude', [self::BANDUNG['lng_min'], self::BANDUNG['lng_max']])
             ->whereBetween('occurred_at', [$dari->copy()->startOfDay(), $sampai->copy()->endOfDay()])
             ->when($request->filled('klasifikasi'), fn ($q) => $q->where('event_classification_id', $request->klasifikasi))
             ->when($request->filled('wilayah'), fn ($q) => $q->where('region_id', $request->wilayah))
@@ -94,7 +93,7 @@ class MapComparisonController extends Controller
             'perWilayah' => $ringkas(fn ($e) => $e->region?->name ?? 'Tanpa wilayah'),
             'klasifikasiList' => EventClassification::orderBy('name')->get(),
             'wilayahList' => Region::orderBy('name')->get(),
-            'jabar' => self::JABAR,
+            'batas' => self::BANDUNG,
         ]);
     }
 }
