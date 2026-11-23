@@ -2,12 +2,8 @@
 
 namespace Database\Seeders;
 
-<<<<<<< Updated upstream
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-=======
->>>>>>> Stashed changes
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -17,7 +13,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-<<<<<<< Updated upstream
         $this->call([
             RoleSeeder::class,
             EventClassificationSeeder::class,
@@ -38,9 +33,4 @@ class DatabaseSeeder extends Seeder
             }
         }
     }
-} 
-=======
-        $this->call(RoleSeeder::class);
-    }
 }
->>>>>>> Stashed changes
