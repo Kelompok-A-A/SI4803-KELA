@@ -1,24 +1,29 @@
 <?php
 
-use App\Http\Controllers\EventChronologyController;
 use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\EventVerificationController;
-use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\RegionAssignmentController;
-use App\Http\Controllers\EventRecordController;
-use App\Http\Controllers\SocialDynamicsController;
 use App\Http\Controllers\CommunityLeaderDashboardController;
 use App\Http\Controllers\CommunityLeaderMorphogeneticController;
+use App\Http\Controllers\EventChronologyController;
+use App\Http\Controllers\EventRecordController;
+use App\Http\Controllers\EventVerificationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegionAssignmentController;
+use App\Http\Controllers\SocialDynamicsController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    })->name('dashboard');
+
+    Route::get('/social-dashboard', [SocialDynamicsController::class, 'dashboard'])->name('social.dashboard');
+    Route::post('/activities', [SocialDynamicsController::class, 'store'])->name('activities.store');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
