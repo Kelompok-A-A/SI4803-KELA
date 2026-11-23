@@ -7,6 +7,7 @@ use App\Http\Controllers\CommunityLeaderMorphogeneticController;
 use App\Http\Controllers\EventChronologyController;
 use App\Http\Controllers\EventRecordController;
 use App\Http\Controllers\EventVerificationController;
+use App\Http\Controllers\MapComparisonController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\SocialDynamicsController;
@@ -104,6 +105,14 @@ Route::middleware(['auth', 'role:analyst'])
         Route::post('/relationships', [SocialDynamicsController::class, 'storeRelationship'])->name('relationships.store');
         Route::get('/network-data', [SocialDynamicsController::class, 'networkData'])->name('network-data');
         Route::get('/temporal-analysis', [SocialDynamicsController::class, 'temporalAnalysis'])->name('temporal-analysis');
+    });
+
+// PBI #10 - Perbandingan peta multi-temporal oleh Spatial Temporal Analyst
+Route::middleware(['auth', 'role:analyst'])
+    ->prefix('events/map-comparison')
+    ->name('events.map-comparison.')
+    ->group(function () {
+        Route::get('/', [MapComparisonController::class, 'index'])->name('index');
     });
 
 require __DIR__.'/auth.php';
