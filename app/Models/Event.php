@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 
 class Event extends Model
@@ -62,6 +63,19 @@ class Event extends Model
             'event_social_actor'
         )->withPivot('participation_role')
      ->withTimestamps();
+    }
+
+        /** PBI 5: kelompok sosial yang terlibat dalam event ini. */
+    public function socialGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(SocialGroup::class, 'event_social_group')
+            ->withTimestamps();
+    }
+
+    /** PBI 5: foto bukti pendukung event ini. */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(EventAttachment::class);
     }
 
     public function recorder(): BelongsTo

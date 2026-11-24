@@ -31,23 +31,19 @@ return [
         // Community Chronicler
         [
             'label'       => 'Catat event sosial',
-            'description' => 'Catat event beserta koordinat lokasi dan waktu kejadian.',
+            'description' => 'Catat event beserta lokasi, waktu, dan klasifikasi (kejadian, prestasi, atau inovasi).',
             'route'       => 'events.record.index',
             'roles'       => ['chronicler'],
         ],
         [
             'label'       => 'Profil kelompok sosial',
             'description' => 'Tambah profil kelompok sosial dan lampiran bukti pendukung.',
-            'route'       => null,
-            'roles'       => ['chronicler'],
-        ],
-        [
-            'label'       => 'Klasifikasi event',
-            'description' => 'Tandai event sebagai kejadian, prestasi, atau inovasi.',
-            'route'       => null,
+            'route'       => 'social-groups.index',
             'roles'       => ['chronicler'],
         ],
 
+
+        
         // Spatial-Temporal Analyst
         [
             'label'       => 'Penugasan pencatat',
