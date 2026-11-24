@@ -38,9 +38,10 @@ return [
         [
             'label'       => 'Profil kelompok sosial',
             'description' => 'Tambah profil kelompok sosial dan lampiran bukti pendukung.',
-            'route'       => null,
+            'route'       => 'social-groups.index',
             'roles'       => ['chronicler'],
-        ],
+        ], 
+
         [
             'label'       => 'Klasifikasi event',
             'description' => 'Tandai event sebagai kejadian, prestasi, atau inovasi.',
@@ -48,6 +49,7 @@ return [
             'roles'       => ['chronicler'],
         ],
 
+        
         // Spatial-Temporal Analyst
         [
             'label'       => 'Penugasan pencatat',
