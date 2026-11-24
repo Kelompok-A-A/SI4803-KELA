@@ -43,6 +43,15 @@ class StoreEventRequest extends FormRequest
                     ->where('chronicler_id', $this->user()->id),
             ],
             'event_classification_id' => ['required', 'integer', 'exists:event_classifications,id'],
+
+            
+            // PBI 5: kelompok sosial yang terlibat (opsional, boleh lebih dari satu).
+            'social_group_ids' => ['nullable', 'array'],
+            'social_group_ids.*' => ['integer', 'distinct', 'exists:social_groups,id'],
+
+            // PBI 5: foto bukti, JPG/JPEG/PNG, maksimal 5 MB per foto.
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ];
     }
 
@@ -64,6 +73,13 @@ class StoreEventRequest extends FormRequest
             'region_id.exists' => 'Wilayah tidak termasuk penugasan Anda.',
             'event_classification_id.required' => 'Klasifikasi event wajib dipilih.',
             'event_classification_id.exists' => 'Klasifikasi event tidak valid.',
+            'social_group_ids.array' => 'Format pilihan kelompok sosial tidak valid.',
+            'social_group_ids.*.exists' => 'Kelompok sosial yang dipilih tidak valid.',
+            'social_group_ids.*.distinct' => 'Kelompok sosial tidak boleh dipilih berulang.',
+            'attachments.max' => 'Maksimal 10 foto bukti per event.',
+            'attachments.*.image' => 'File bukti harus berupa gambar.',
+            'attachments.*.mimes' => 'Foto bukti harus berformat JPG, JPEG, atau PNG.',
+            'attachments.*.max' => 'Ukuran setiap foto maksimal 5 MB.',
         ];
     }
 

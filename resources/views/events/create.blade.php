@@ -18,8 +18,9 @@
                     Kembali ke daftar
                 </a>
             @else
-                <form method="POST" action="{{ route('events.record.store') }}"
-                      class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+                    <form method="POST" action="{{ route('events.record.store') }}"
+                    enctype="multipart/form-data"
+                    class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
                     @csrf
 
                     <div>
@@ -86,7 +87,51 @@
                         </select>
                         <x-input-error :messages="$errors->get('event_classification_id')" class="mt-2" />
                     </div>
+                    
+                                            <div>
+                        <x-input-label value="Kelompok sosial yang terlibat (opsional)" />
 
+                        @if ($socialGroups->isEmpty())
+                            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                                Belum ada kelompok sosial.
+                                <a href="{{ route('social-groups.create') }}"
+                                   class="font-semibold text-teal-700 hover:underline dark:text-teal-400">
+                                    Tambah kelompok sosial
+                                </a>
+                            </p>
+                        @else
+                            <div class="mt-2 max-h-48 space-y-2 overflow-y-auto rounded-xl border border-slate-300 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                                @foreach ($socialGroups as $socialGroup)
+                                    <label class="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
+                                        <input type="checkbox" name="social_group_ids[]"
+                                               value="{{ $socialGroup->id }}"
+                                               @checked(in_array($socialGroup->id, old('social_group_ids', [])))
+                                               class="rounded border-slate-300 text-teal-700 focus:ring-teal-600 dark:border-slate-600 dark:bg-slate-800">
+                                        <span>{{ $socialGroup->name }} ({{ $socialGroup->group_type }})</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                Centang kelompok yang terlibat. Boleh dikosongkan atau memilih lebih dari satu.
+                            </p>
+                        @endif
+
+                        <x-input-error :messages="$errors->get('social_group_ids')" class="mt-2" />
+                        <x-input-error :messages="collect($errors->get('social_group_ids.*'))->flatten()->all()" class="mt-2" />
+                    </div>
+                    
+                    <div>
+                        <x-input-label for="attachments" value="Foto bukti pendukung (opsional)" />
+                        <input id="attachments" name="attachments[]" type="file" multiple
+                               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                               class="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-teal-50 file:px-4 file:py-2 file:font-semibold file:text-teal-700 hover:file:bg-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:file:bg-teal-500/10 dark:file:text-teal-300" />
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            Format JPG atau PNG, maksimal 5 MB per foto, maksimal 10 foto.
+                        </p>
+                        <x-input-error :messages="$errors->get('attachments')" class="mt-2" />
+                        <x-input-error :messages="collect($errors->get('attachments.*'))->flatten()->all()" class="mt-2" />
+                    </div>
+                    
                     <div class="flex items-center gap-3">
                         <x-primary-button>Simpan event</x-primary-button>
                         <a href="{{ route('events.record.index') }}"

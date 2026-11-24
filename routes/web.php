@@ -11,7 +11,9 @@ use App\Http\Controllers\MapComparisonController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\SocialDynamicsController;
+use App\Http\Controllers\SocialGroupController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', function () {
     return view('welcome');
@@ -82,6 +84,13 @@ Route::middleware(['auth', 'role:chronicler'])
         Route::get('/', [EventRecordController::class, 'index'])->name('index');
         Route::get('/create', [EventRecordController::class, 'create'])->name('create');
         Route::post('/', [EventRecordController::class, 'store'])->name('store');
+    });
+
+// PBI 5 - Profil kelompok sosial oleh Community Chronicler
+Route::middleware(['auth', 'role:chronicler'])
+    ->group(function () {
+        Route::resource('social-groups', SocialGroupController::class)
+            ->parameters(['social-groups' => 'socialGroup']);
     });
 
 // analyst chronology

@@ -6,6 +6,7 @@ use App\Http\Requests\StoreEventRequest;
 use App\Models\Event;
 use App\Models\EventClassification;
 use App\Models\Region;
+use App\Models\SocialGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -35,14 +36,17 @@ class EventRecordController extends Controller
 
         $classifications = EventClassification::query()->orderBy('name')->get();
 
-        return view('events.create', compact('regions', 'classifications'));
+        // PBI 5: daftar kelompok sosial yang bisa dipilih untuk event ini.
+        $socialGroups = SocialGroup::query()->orderBy('name')->get();
+
+        return view('events.create', compact('regions', 'classifications', 'socialGroups'));
     }
 
     public function store(StoreEventRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
-        Event::create([
+        $event = Event::create([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'occurred_at' => $request->occurredAtUtc(),
@@ -54,6 +58,21 @@ class EventRecordController extends Controller
             'recorded_by' => $request->user()->id,
             'status' => Event::STATUS_PENDING,
         ]);
+
+        // PBI 5: hubungkan event dengan kelompok sosial yang dipilih.
+        $event->socialGroups()->sync($data['social_group_ids'] ?? []);
+
+        // PBI 5: simpan foto bukti di storage publik, catat metadatanya di database.
+        foreach ($request->file('attachments', []) as $file) {
+            $path = $file->store('event-attachments', 'public');
+
+            $event->attachments()->create([
+                'file_path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'file_size' => $file->getSize(),
+            ]);
+        }
 
         return redirect()
             ->route('events.record.index')
