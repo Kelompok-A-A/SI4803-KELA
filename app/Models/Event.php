@@ -26,9 +26,31 @@ class Event extends Model
         self::STATUS_REJECTED => 'Ditolak',
     ];
 
+    /** Batas Kota Bandung; sama dengan MapComparisonController::BANDUNG (peta analyst). */
+    public const BANDUNG_BOUNDS = [
+        'lat_min' => -7.05,
+        'lat_max' => -6.82,
+        'lng_min' => 107.52,
+        'lng_max' => 107.76,
+    ];
+
+    public const SOURCE_NEWS = 'news';
+    public const SOURCE_SOCIAL = 'social_media';
+    /** Pengamatan langsung: tanpa nama sumber dan tautan. */
+    public const SOURCE_DIRECT = 'direct';
+
+    public const SOURCE_LABELS = [
+        self::SOURCE_NEWS => 'Berita media mainstream',
+        self::SOURCE_SOCIAL => 'Media sosial',
+        self::SOURCE_DIRECT => 'Pengamatan langsung (tanpa tautan)',
+    ];
+
     protected $fillable = [
         'title',
         'description',
+        'source_name',
+        'source_type',
+        'source_url',
         'occurred_at',
         'latitude',
         'longitude',
@@ -91,6 +113,11 @@ class Event extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    public function sourceLabel(): string
+    {
+        return self::SOURCE_LABELS[$this->source_type] ?? '-';
     }
 
     public function statusLabel(): string
