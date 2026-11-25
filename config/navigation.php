@@ -86,13 +86,13 @@ return [
         [
             'label'       => 'Peta sebaran prestasi & inovasi',
             'description' => 'Lihat sebaran prestasi dan inovasi di peta.',
-            'route'       => null,
+            'route'       => 'leader.achievement-map.index',
             'roles'       => ['leader'],
         ],
         [
             'label'       => 'Peringkat wilayah',
             'description' => 'Lihat wilayah yang perlu mendapat perhatian.',
-            'route'       => null,
+            'route'       => 'leader.region-ranking.index',
             'roles'       => ['leader'],
         ],
         [

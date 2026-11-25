@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\RegionRankingController;
+use App\Http\Controllers\AchievementMapController;
 use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CommunityLeaderDashboardController;
@@ -122,6 +124,15 @@ Route::middleware(['auth', 'role:analyst'])
     ->name('events.map-comparison.')
     ->group(function () {
         Route::get('/', [MapComparisonController::class, 'index'])->name('index');
+    });
+
+// PBI #17 dan 18
+Route::middleware(['auth', 'role:leader'])
+    ->prefix('leader')
+    ->name('leader.')
+    ->group(function () {
+        Route::get('/achievement-map', [AchievementMapController::class, 'index'])->name('achievement-map.index');
+        Route::get('/region-ranking', [RegionRankingController::class, 'index'])->name('region-ranking.index');
     });
 
 require __DIR__.'/auth.php';
