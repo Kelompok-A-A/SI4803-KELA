@@ -272,6 +272,7 @@ class SocialGroupTest extends TestCase
             'longitude' => 107.6191,
             'region_id' => $region->id,
             'event_classification_id' => $classification->id,
+            'source_type' => Event::SOURCE_DIRECT,
         ], $extra);
     }
 
