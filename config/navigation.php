@@ -44,11 +44,17 @@ return [
 
 
         
-        // Spatial-Temporal Analyst
+                // Spatial-Temporal Analyst
         [
             'label'       => 'Penugasan pencatat',
             'description' => 'Tugaskan pencatat ke wilayah tertentu.',
             'route'       => 'region-assignments.index',
+            'roles'       => ['analyst'],
+        ],
+        [
+            'label'       => 'Pemetaan AI',
+            'description' => 'Petakan berita atau catatan lapangan menjadi event dengan bantuan AI.',
+            'route'       => 'ai-mapping.index',
             'roles'       => ['analyst'],
         ],
         [
