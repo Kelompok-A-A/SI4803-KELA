@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\RegionRankingController;
+use App\Http\Controllers\AiMappingController;
 use App\Http\Controllers\AchievementMapController;
 use App\Http\Controllers\Admin\EventClassificationController;
 use App\Http\Controllers\AdminController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\SocialDynamicsController;
 use App\Http\Controllers\SocialGroupController;
 use Illuminate\Support\Facades\Route;
+
 
 
 Route::get('/', function () {
@@ -76,6 +78,18 @@ Route::middleware(['auth', 'role:analyst'])
         Route::get('/', [RegionAssignmentController::class, 'index'])->name('index');
         Route::post('/', [RegionAssignmentController::class, 'store'])->name('store');
         Route::delete('/{assignment}', [RegionAssignmentController::class, 'destroy'])->name('destroy');
+    });
+
+    // PBI 11 - Pemetaan AI oleh analyst
+Route::middleware(['auth', 'role:analyst'])
+    ->prefix('ai-mapping')
+    ->name('ai-mapping.')
+    ->group(function () {
+        Route::get('/', [AiMappingController::class, 'index'])->name('index');
+        Route::post('/', [AiMappingController::class, 'analyze'])->middleware('throttle:6,1')->name('analyze');
+        Route::get('/{aiMappingDraft}', [AiMappingController::class, 'show'])->name('show');
+        Route::post('/{aiMappingDraft}/save', [AiMappingController::class, 'save'])->name('save');
+        Route::delete('/{aiMappingDraft}', [AiMappingController::class, 'discard'])->name('discard');
     });
 
 // chronicler event recording
