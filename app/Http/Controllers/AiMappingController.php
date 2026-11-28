@@ -95,6 +95,8 @@ class AiMappingController extends Controller
                 'title' => $proposal['title'],
                 'description' => $proposal['description'],
                 'occurred_at' => $proposal['occurred_at'],
+                'occurred_at_note' => $proposal['occurred_at_note'],
+                'occurred_at_raw' => $proposal['occurred_at_raw'],
                 'location_name' => $proposal['location_name'],
                 'latitude' => $geo['latitude'] ?? null,
                 'longitude' => $geo['longitude'] ?? null,

@@ -27,6 +27,8 @@ class AiMappingFlowTest extends TestCase
         Role::syncDefinitions();
         Sleep::fake();
 
+        $this->travelTo(Carbon::parse('2026-11-29 10:00:00', 'Asia/Jakarta'));
+
         config([
             'services.ai.key' => 'test-key',
             'services.ai.base_url' => 'https://ai.test/v1',
@@ -342,6 +344,33 @@ class AiMappingFlowTest extends TestCase
         $this->assertDatabaseCount('events', 1);
     }
 
+        public function test_analyze_keeps_a_hint_when_the_ai_gives_no_usable_date(): void
+    {
+        Http::fake([
+            'ai.test/*' => Http::response($this->aiReply([
+                ['title' => 'Tanpa Tanggal', 'occurred_at' => null],
+                ['title' => 'Tanggal Relatif', 'occurred_at' => 'kemarin'],
+                ['title' => 'Tanggal Lengkap', 'occurred_at' => '2026-11-14 07:30:00'],
+            ]), 200),
+            'nominatim.test/*' => Http::response([], 200),
+        ]);
+
+        $this->actingAs($this->makeUser(Role::ANALYST))
+            ->post('/ai-mapping', $this->analyzePayload())
+            ->assertSessionHasNoErrors();
+
+        $result = AiMappingDraft::firstOrFail()->result;
+
+        $this->assertNull($result[0]['occurred_at']);
+        $this->assertSame('missing', $result[0]['occurred_at_note']);
+        $this->assertNull($result[1]['occurred_at']);
+        $this->assertSame('unreadable', $result[1]['occurred_at_note']);
+        $this->assertSame('kemarin', $result[1]['occurred_at_raw']);
+        $this->assertSame('2026-11-14T07:30', $result[2]['occurred_at']);
+        $this->assertNull($result[2]['occurred_at_note']);
+    }
+
+    
     /** @return array{0: EventClassification, 1: Region, 2: SocialGroup} */
     private function catalog(): array
     {
