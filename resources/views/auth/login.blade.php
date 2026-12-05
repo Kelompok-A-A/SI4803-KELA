@@ -36,8 +36,7 @@
                 @endif
             </div>
 
-            <x-text-input id="password" class="block mt-1.5 w-full"
-                            type="password"
+            <x-password-input id="password" class="block mt-1.5 w-full"
                             name="password"
                             required autocomplete="off" />
 
