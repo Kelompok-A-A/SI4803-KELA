@@ -16,6 +16,7 @@ use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\SocialDynamicsController;
 use App\Http\Controllers\SocialGroupController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LeaderTrackRecordController;
 
 
 
@@ -57,6 +58,7 @@ Route::middleware(['auth', 'role:leader'])
     ->group(function () {
         Route::get('/dashboard', [CommunityLeaderDashboardController::class, 'index'])->name('dashboard');
         Route::get('/morphogenetic', [CommunityLeaderMorphogeneticController::class, 'index'])->name('morphogenetic');
+        Route::get('/track-record', [LeaderTrackRecordController::class, 'index'])->name('track-record');
     });
 
 // analyst verification

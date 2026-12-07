@@ -33,6 +33,26 @@
                 'url' => $morphogeneticUrl,
             ];
         }
+
+       
+        $trackRecordUrl = route('leader.track-record');
+        $trackRecordFound = false;
+
+        $menuItems = collect($menuItems)->map(function ($item) use ($trackRecordUrl, &$trackRecordFound) {
+            if (mb_strtolower(trim($item['label'] ?? '')) === 'rekam jejak wilayah') {
+                $item['url'] = $trackRecordUrl;
+                $trackRecordFound = true;
+            }
+
+            return $item;
+        })->all();
+
+        if (! $trackRecordFound && ! collect($menuItems)->contains(fn ($item) => ($item['url'] ?? null) === $trackRecordUrl)) {
+            $menuItems[] = [
+                'label' => 'Rekam jejak wilayah',
+                'url' => $trackRecordUrl,
+            ];
+        }
     }
 
     $featureActive = collect($menuItems)->contains(
