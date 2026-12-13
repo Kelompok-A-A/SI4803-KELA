@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Tests\TestCase;
 use Carbon\Carbon;
+use Illuminate\Http\Client\ConnectionException;
 
 /** PBI 11: layanan ekstraksi event dari teks berita lewat AI. */
 class EventExtractorTest extends TestCase
@@ -286,6 +287,55 @@ class EventExtractorTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], '2026-11-29')
             && str_contains($request['messages'][0]['content'], 'Minggu, 29 November 2026'));
+    }
+
+        public function test_bad_request_points_to_key_and_model_and_is_not_retried(): void
+    {
+        Sleep::fake();
+
+        Http::fake(['ai.test/*' => Http::response('API key not valid', 400)]);
+
+        try {
+            $this->extract('Teks apa saja.');
+            $this->fail('Seharusnya melempar AiServiceException.');
+        } catch (AiServiceException $e) {
+            $this->assertStringContainsString('AI_API_KEY', $e->getMessage());
+            $this->assertStringContainsString('AI_MODEL', $e->getMessage());
+            $this->assertStringNotContainsString('test-key', $e->getMessage());
+        }
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_connection_failure_gives_a_clear_message(): void
+    {
+        Sleep::fake();
+
+        Http::fake(['ai.test/*' => fn () => throw new ConnectionException('cURL error 6: Could not resolve host')]);
+
+        try {
+            $this->extract('Teks apa saja.');
+            $this->fail('Seharusnya melempar AiServiceException.');
+        } catch (AiServiceException $e) {
+            $this->assertStringContainsString('terhubung', $e->getMessage());
+            $this->assertStringNotContainsString('test-key', $e->getMessage());
+        }
+    }
+
+    public function test_ssl_certificate_problem_gives_a_specific_hint(): void
+    {
+        Sleep::fake();
+
+        Http::fake(['ai.test/*' => fn () => throw new ConnectionException(
+            'cURL error 60: SSL certificate problem: unable to get local issuer certificate'
+        )]);
+
+        try {
+            $this->extract('Teks apa saja.');
+            $this->fail('Seharusnya melempar AiServiceException.');
+        } catch (AiServiceException $e) {
+            $this->assertStringContainsString('curl.cainfo', $e->getMessage());
+        }
     }
 
     /** @return array<int, array<string, mixed>> */
