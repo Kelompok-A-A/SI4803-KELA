@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -65,12 +66,29 @@ class EventExtractor
                     ],
                 ]);
         } catch (RequestException $e) {
-            throw new AiServiceException($this->messageForStatus($e->response->status()), 0, $e);
+            $status = $e->response->status();
+
+            // Jejak untuk pengembang; tidak memuat API key.
+            Log::warning('Pemetaan AI: layanan AI mengembalikan status error.', [
+                'status' => $status,
+                'body' => mb_substr($e->response->body(), 0, 300),
+            ]);
+
+            throw new AiServiceException($this->messageForStatus($status), 0, $e);
         } catch (ConnectionException $e) {
-            throw new AiServiceException(self::BUSY_MESSAGE, 0, $e);
+            Log::warning('Pemetaan AI: gagal tersambung ke layanan AI.', [
+                'error' => mb_substr($e->getMessage(), 0, 300),
+            ]);
+
+            throw new AiServiceException($this->messageForConnection($e), 0, $e);
         }
 
         if ($response->failed()) {
+            Log::warning('Pemetaan AI: layanan AI mengembalikan status error.', [
+                'status' => $response->status(),
+                'body' => mb_substr($response->body(), 0, 300),
+            ]);
+
             throw new AiServiceException($this->messageForStatus($response->status()));
         }
 
@@ -96,11 +114,23 @@ class EventExtractor
     private function messageForStatus(int $status): string
     {
         return match (true) {
+            $status === 400 => 'Layanan AI menolak permintaan (kode 400). Periksa AI_API_KEY dan AI_MODEL di file .env.',
             in_array($status, [401, 403], true) => 'API key layanan AI ditolak. Periksa AI_API_KEY di file .env.',
             $status === 404 => 'Model AI tidak ditemukan. Periksa AI_MODEL di file .env.',
             $status === 429 => 'Kuota layanan AI sedang habis. Coba lagi beberapa saat lagi.',
             default => self::BUSY_MESSAGE,
         };
+    }
+
+    private function messageForConnection(ConnectionException $e): string
+    {
+        $error = $e->getMessage();
+
+        if (str_contains($error, 'cURL error 60') || str_contains($error, 'cURL error 77')) {
+            return 'Sertifikat SSL layanan AI tidak dapat diverifikasi di komputer ini. Atur curl.cainfo dan openssl.cafile di php.ini.';
+        }
+
+        return 'Tidak dapat terhubung ke layanan AI. Periksa koneksi internet, lalu coba lagi.';
     }
 
         private function systemPrompt(array $classificationNames, array $regionNames): string
