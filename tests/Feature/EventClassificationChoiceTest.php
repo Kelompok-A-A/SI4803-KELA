@@ -131,6 +131,8 @@ class EventClassificationChoiceTest extends TestCase
     {
         return array_merge([
             'title' => 'Event uji PBI 6',
+            'description' => 'Kronologi uji PBI 6',
+            'source_type' => Event::SOURCE_DIRECT,
             'occurred_at' => now('Asia/Jakarta')->subHour()->format('Y-m-d\TH:i'),
             'latitude' => -6.9175,
             'longitude' => 107.6191,
