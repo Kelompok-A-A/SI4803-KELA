@@ -7,6 +7,7 @@ use App\Models\SocialActor;
 use App\Models\SocialRelationship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class CommunityLeaderMorphogeneticController extends Controller
@@ -18,6 +19,36 @@ class CommunityLeaderMorphogeneticController extends Controller
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);
 
+        [$startDate, $endDate] = $this->resolveDateRange($validated);
+
+        $t1 = $this->structuralConditioning($startDate);
+
+        $t2 = $this->socialInteraction($startDate, $endDate);
+
+        $t3 = $this->structuralElaboration(
+            $startDate,
+            $endDate,
+            $t1,
+            $t2
+        );
+
+        return view('dashboard.morphogenetic', array_merge(
+            [
+                'startDate' => $startDate,
+                'endDate' => $endDate,
+            ],
+            $t1,
+            $t2,
+            $t3
+        ));
+    }
+
+    /*
+     * Date Range
+     */
+
+    private function resolveDateRange(array $validated): array
+    {
         $startDate = isset($validated['start_date'])
             ? Carbon::parse($validated['start_date'])->startOfDay()
             : now()->copy()->subDays(29)->startOfDay();
@@ -26,123 +57,161 @@ class CommunityLeaderMorphogeneticController extends Controller
             ? Carbon::parse($validated['end_date'])->endOfDay()
             : now()->endOfDay();
 
-        /*
-         * T1 — Structural Conditioning
-         * Snapshot kondisi aktor dan relasi yang sudah ada pada awal periode.
-         */
-        $actorsAtStart = SocialActor::query()
-            ->where('created_at', '<=', $startDate)
-            ->count();
+        return [$startDate, $endDate];
+    }
 
-        $relationshipsAtStart = $this->activeRelationshipsAt($startDate)->count();
+    /*
+     * T1 — Structural Conditioning
+     */
 
-        $actorTypesAtStart = SocialActor::query()
-            ->where('created_at', '<=', $startDate)
-            ->select('actor_type', DB::raw('COUNT(*) as total'))
-            ->groupBy('actor_type')
-            ->orderByDesc('total')
-            ->get();
+    private function structuralConditioning(Carbon $date): array
+    {
+        return [
+            'actorsAtStart' => $this->actorsAt($date)->count(),
 
-        $actorCategoriesAtStart = SocialActor::query()
-            ->where('created_at', '<=', $startDate)
-            ->select('category', DB::raw('COUNT(*) as total'))
-            ->groupBy('category')
-            ->orderByDesc('total')
-            ->limit(6)
-            ->get();
+            'relationshipsAtStart' => $this->activeRelationshipsAt($date)->count(),
 
-        /*
-         * T2 — Social Interaction
-         * Aktivitas event yang telah disetujui dan relasi yang mulai/berakhir
-         * di dalam periode yang dipilih.
-         */
-        $approvedEventsInPeriod = Event::query()
+            'actorTypesAtStart' => $this->actorBreakdown(
+                $date,
+                'actor_type'
+            ),
+
+            'actorCategoriesAtStart' => $this->actorBreakdown(
+                $date,
+                'category',
+                6
+            ),
+        ];
+    }
+
+    private function actorBreakdown(
+        Carbon $date,
+        string $column,
+        ?int $limit = null
+    ) {
+        $query = $this->actorsAt($date)
+            ->select($column, DB::raw('COUNT(*) as total'))
+            ->groupBy($column)
+            ->orderByDesc('total');
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
+    }
+
+    /*
+     * T2 — Social Interaction
+     */
+
+    private function socialInteraction(
+        Carbon $startDate,
+        Carbon $endDate
+    ): array {
+        $approvedEvents = Event::query()
             ->approved()
             ->whereBetween('occurred_at', [$startDate, $endDate]);
 
-        $eventsInPeriod = (clone $approvedEventsInPeriod)->count();
+        $startedRelationships = $this->relationshipsInPeriod(
+            'started_at',
+            $startDate,
+            $endDate
+        );
 
-        $eventActorsInPeriod = DB::table('event_social_actor')
+        return [
+            'eventsInPeriod' => (clone $approvedEvents)->count(),
+
+            'eventActorsInPeriod' => $this->countEventActors(
+                $startDate,
+                $endDate
+            ),
+
+            'newRelationships' => (clone $startedRelationships)->count(),
+
+            'endedRelationships' => $this->relationshipsInPeriod(
+                'ended_at',
+                $startDate,
+                $endDate
+            )->count(),
+
+            'interactionTypes' => (clone $startedRelationships)
+                ->select(
+                    'relationship_type',
+                    DB::raw('COUNT(*) as total')
+                )
+                ->groupBy('relationship_type')
+                ->orderByDesc('total')
+                ->get(),
+        ];
+    }
+
+    private function countEventActors(
+        Carbon $startDate,
+        Carbon $endDate
+    ): int {
+        return DB::table('event_social_actor')
             ->join('events', 'events.id', '=', 'event_social_actor.event_id')
             ->where('events.status', Event::STATUS_APPROVED)
             ->whereBetween('events.occurred_at', [$startDate, $endDate])
             ->distinct()
             ->count('event_social_actor.social_actor_id');
+    }
 
-        $newRelationships = SocialRelationship::query()
-            ->whereDate('started_at', '>=', $startDate->toDateString())
-            ->whereDate('started_at', '<=', $endDate->toDateString())
-            ->count();
+    /*
+     * T3 — Structural Elaboration
+     */
 
-        $endedRelationships = SocialRelationship::query()
-            ->whereDate('ended_at', '>=', $startDate->toDateString())
-            ->whereDate('ended_at', '<=', $endDate->toDateString())
-            ->count();
-
-        $interactionTypes = SocialRelationship::query()
-            ->whereDate('started_at', '>=', $startDate->toDateString())
-            ->whereDate('started_at', '<=', $endDate->toDateString())
-            ->select('relationship_type', DB::raw('COUNT(*) as total'))
-            ->groupBy('relationship_type')
-            ->orderByDesc('total')
-            ->get();
-
-        /*
-         * T3 — Structural Elaboration
-         * Bandingkan snapshot struktur di awal dan akhir periode.
-         */
-        $actorsAtEnd = SocialActor::query()
-            ->where('created_at', '<=', $endDate)
-            ->count();
+    private function structuralElaboration(
+        Carbon $startDate,
+        Carbon $endDate,
+        array $t1,
+        array $t2
+    ): array {
+        $actorsAtEnd = $this->actorsAt($endDate)->count();
 
         $relationshipsAtEnd = $this->activeRelationshipsAt($endDate)->count();
 
-        $newActorsInPeriod = SocialActor::query()
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
+        $netActorChange = $actorsAtEnd - $t1['actorsAtStart'];
 
-        $netActorChange = $actorsAtEnd - $actorsAtStart;
-        $netRelationshipChange = $relationshipsAtEnd - $relationshipsAtStart;
+        $netRelationshipChange = $relationshipsAtEnd
+            - $t1['relationshipsAtStart'];
 
-        $mostConnectedActors = $this->mostConnectedActors($endDate);
-
-        $structuralInterpretation = $this->interpretChange(
-            $netActorChange,
-            $netRelationshipChange,
-            $eventsInPeriod,
-            $newRelationships,
-            $endedRelationships
-        );
-
-        return view('dashboard.morphogenetic', [
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-
-            // T1
-            'actorsAtStart' => $actorsAtStart,
-            'relationshipsAtStart' => $relationshipsAtStart,
-            'actorTypesAtStart' => $actorTypesAtStart,
-            'actorCategoriesAtStart' => $actorCategoriesAtStart,
-
-            // T2
-            'eventsInPeriod' => $eventsInPeriod,
-            'eventActorsInPeriod' => $eventActorsInPeriod,
-            'newRelationships' => $newRelationships,
-            'endedRelationships' => $endedRelationships,
-            'interactionTypes' => $interactionTypes,
-
-            // T3
+        return [
             'actorsAtEnd' => $actorsAtEnd,
+
             'relationshipsAtEnd' => $relationshipsAtEnd,
-            'newActorsInPeriod' => $newActorsInPeriod,
+
+            'newActorsInPeriod' => SocialActor::query()
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->count(),
+
             'netActorChange' => $netActorChange,
+
             'netRelationshipChange' => $netRelationshipChange,
-            'mostConnectedActors' => $mostConnectedActors,
-            'structuralInterpretation' => $structuralInterpretation,
-        ]);
+
+            'mostConnectedActors' => $this->mostConnectedActors($endDate),
+
+            'structuralInterpretation' => $this->interpretChange(
+                $netRelationshipChange,
+                $t2['eventsInPeriod'],
+                $t2['newRelationships'],
+                $t2['endedRelationships']
+            ),
+        ];
     }
 
-    private function activeRelationshipsAt(Carbon $date)
+    /*
+     * Reusable Query Methods
+     */
+
+    private function actorsAt(Carbon $date): Builder
+    {
+        return SocialActor::query()
+            ->where('created_at', '<=', $date);
+    }
+
+    private function activeRelationshipsAt(Carbon $date): Builder
     {
         return SocialRelationship::query()
             ->where(function ($query) use ($date) {
@@ -155,27 +224,38 @@ class CommunityLeaderMorphogeneticController extends Controller
             });
     }
 
+    private function relationshipsInPeriod(
+        string $column,
+        Carbon $startDate,
+        Carbon $endDate
+    ): Builder {
+        return SocialRelationship::query()
+            ->whereDate($column, '>=', $startDate->toDateString())
+            ->whereDate($column, '<=', $endDate->toDateString());
+    }
+
+    /*
+     * Most Connected Actors
+     */
+
     private function mostConnectedActors(Carbon $date)
     {
         $relationships = $this->activeRelationshipsAt($date)
             ->get(['source_actor_id', 'target_actor_id']);
 
-        $connectionCounts = [];
+        $connectionCounts = $this->countActorConnections($relationships);
 
-        foreach ($relationships as $relationship) {
-            $sourceId = (int) $relationship->source_actor_id;
-            $targetId = (int) $relationship->target_actor_id;
-
-            $connectionCounts[$sourceId] = ($connectionCounts[$sourceId] ?? 0) + 1;
-            $connectionCounts[$targetId] = ($connectionCounts[$targetId] ?? 0) + 1;
+        if (empty($connectionCounts)) {
+            return collect();
         }
 
         arsort($connectionCounts);
-        $topActorIds = array_slice(array_keys($connectionCounts), 0, 5);
 
-        if (empty($topActorIds)) {
-            return collect();
-        }
+        $topActorIds = array_slice(
+            array_keys($connectionCounts),
+            0,
+            5
+        );
 
         return SocialActor::query()
             ->whereIn('id', $topActorIds)
@@ -185,21 +265,48 @@ class CommunityLeaderMorphogeneticController extends Controller
                     'name' => $actor->name,
                     'actor_type' => $actor->actor_type,
                     'category' => $actor->category,
-                    'connections' => (int) ($connectionCounts[$actor->id] ?? 0),
+                    'connections' => (int) (
+                        $connectionCounts[$actor->id] ?? 0
+                    ),
                 ];
             })
             ->sortByDesc('connections')
             ->values();
     }
 
+    private function countActorConnections($relationships): array
+    {
+        $connectionCounts = [];
+
+        foreach ($relationships as $relationship) {
+            $sourceId = (int) $relationship->source_actor_id;
+            $targetId = (int) $relationship->target_actor_id;
+
+            $connectionCounts[$sourceId] =
+                ($connectionCounts[$sourceId] ?? 0) + 1;
+
+            $connectionCounts[$targetId] =
+                ($connectionCounts[$targetId] ?? 0) + 1;
+        }
+
+        return $connectionCounts;
+    }
+
+    /*
+     * Structural Interpretation
+     */
+
     private function interpretChange(
-        int $actorChange,
         int $relationshipChange,
         int $events,
         int $newRelationships,
         int $endedRelationships
     ): array {
-        if ($events === 0 && $newRelationships === 0 && $endedRelationships === 0) {
+        if (
+            $events === 0 &&
+            $newRelationships === 0 &&
+            $endedRelationships === 0
+        ) {
             return [
                 'title' => 'Belum cukup aktivitas untuk membaca perubahan',
                 'description' => 'Tidak ditemukan event tervalidasi atau perubahan hubungan yang tercatat pada periode ini. Tambahkan data aktor, hubungan, dan event agar dinamika sosial dapat dibandingkan.',
@@ -218,7 +325,9 @@ class CommunityLeaderMorphogeneticController extends Controller
         if ($relationshipChange < 0) {
             return [
                 'title' => 'Struktur hubungan mengalami penyusutan',
-                'description' => 'Jumlah hubungan aktif berkurang ' . abs($relationshipChange) . " dibandingkan awal periode. Terdapat {$newRelationships} hubungan baru dan {$endedRelationships} hubungan berakhir. Perlu peninjauan konteks sebelum mengambil keputusan.",
+                'description' => 'Jumlah hubungan aktif berkurang '
+                    . abs($relationshipChange)
+                    . " dibandingkan awal periode. Terdapat {$newRelationships} hubungan baru dan {$endedRelationships} hubungan berakhir. Perlu peninjauan konteks sebelum mengambil keputusan.",
                 'tone' => 'warning',
             ];
         }

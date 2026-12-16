@@ -14,8 +14,9 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\SocialDynamicsController;
 use App\Http\Controllers\SocialGroupController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LeaderTrackRecordController;
+use App\Http\Controllers\TrendReportController;
+use Illuminate\Support\Facades\Route;
 
 
 Route::get('/', function () {
@@ -57,6 +58,16 @@ Route::middleware(['auth', 'role:leader'])
         Route::get('/dashboard', [CommunityLeaderDashboardController::class, 'index'])->name('dashboard');
         Route::get('/morphogenetic', [CommunityLeaderMorphogeneticController::class, 'index'])->name('morphogenetic');
         Route::get('/track-record', [LeaderTrackRecordController::class, 'index'])->name('track-record');
+
+        // PBI 19 - Laporan Tren Kegiatan
+        Route::get('/trend-report', [TrendReportController::class, 'index'])
+            ->name('trend-report.index');
+
+        Route::get('/trend-report/pdf', [TrendReportController::class, 'downloadPdf'])
+            ->name('trend-report.pdf');
+
+        Route::get('/trend-report/excel', [TrendReportController::class, 'downloadExcel'])
+            ->name('trend-report.excel');
     });
 
 // analyst verification
