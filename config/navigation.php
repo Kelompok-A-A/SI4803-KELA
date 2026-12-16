@@ -42,8 +42,6 @@ return [
             'roles'       => ['chronicler'],
         ],
 
-
-        
         // Spatial-Temporal Analyst
         [
             'label'       => 'Penugasan pencatat',
@@ -97,8 +95,8 @@ return [
         ],
         [
             'label'       => 'Laporan tren',
-            'description' => 'Unduh laporan tren dalam format PDF atau Excel.',
-            'route'       => null,
+            'description' => 'Lihat dan unduh laporan tren dalam format PDF atau Excel.',
+            'route'       => 'leader.trend-report.index',
             'roles'       => ['leader'],
         ],
 

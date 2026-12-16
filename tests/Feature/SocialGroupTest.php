@@ -33,15 +33,21 @@ class SocialGroupTest extends TestCase
 
     public function test_only_chronicler_can_access_social_groups(): void
     {
-        $group = SocialGroup::create(['name' => 'Kelompok A', 'group_type' => 'Komunitas']);
+        $group = SocialGroup::create([
+            'name' => 'Kelompok A',
+            'group_type' => 'Komunitas',
+        ]);
 
         foreach ([Role::USER, Role::ADMIN, Role::ANALYST, Role::LEADER] as $roleName) {
             $user = $this->makeUser($roleName);
 
             $this->actingAs($user)->get('/social-groups')->assertForbidden();
+
             $this->actingAs($user)->post('/social-groups', [
-                'name' => 'Percobaan', 'group_type' => 'Komunitas',
+                'name' => 'Percobaan',
+                'group_type' => 'Komunitas',
             ])->assertForbidden();
+
             $this->actingAs($user)->delete("/social-groups/{$group->id}")->assertForbidden();
         }
 
@@ -60,7 +66,9 @@ class SocialGroupTest extends TestCase
             ->assertRedirect(route('social-groups.index'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('social_groups', ['name' => 'Karang Taruna Uji']);
+        $this->assertDatabaseHas('social_groups', [
+            'name' => 'Karang Taruna Uji',
+        ]);
     }
 
     public function test_name_and_type_are_required(): void
@@ -74,10 +82,16 @@ class SocialGroupTest extends TestCase
 
     public function test_group_name_must_be_unique(): void
     {
-        SocialGroup::create(['name' => 'Kelompok A', 'group_type' => 'Komunitas']);
+        SocialGroup::create([
+            'name' => 'Kelompok A',
+            'group_type' => 'Komunitas',
+        ]);
 
         $this->actingAs($this->makeUser(Role::CHRONICLER))
-            ->post('/social-groups', ['name' => 'Kelompok A', 'group_type' => 'PKK'])
+            ->post('/social-groups', [
+                'name' => 'Kelompok A',
+                'group_type' => 'PKK',
+            ])
             ->assertSessionHasErrors('name');
 
         $this->assertDatabaseCount('social_groups', 1);
@@ -85,37 +99,68 @@ class SocialGroupTest extends TestCase
 
     public function test_chronicler_can_update_and_delete_group(): void
     {
-        $group = SocialGroup::create(['name' => 'Kelompok A', 'group_type' => 'Komunitas']);
+        $group = SocialGroup::create([
+            'name' => 'Kelompok A',
+            'group_type' => 'Komunitas',
+        ]);
+
         $chronicler = $this->makeUser(Role::CHRONICLER);
 
         $this->actingAs($chronicler)
-            ->put("/social-groups/{$group->id}", ['name' => 'Kelompok B', 'group_type' => 'PKK'])
+            ->put("/social-groups/{$group->id}", [
+                'name' => 'Kelompok B',
+                'group_type' => 'PKK',
+            ])
             ->assertRedirect(route('social-groups.index'));
 
-        $this->assertDatabaseHas('social_groups', ['id' => $group->id, 'name' => 'Kelompok B']);
+        $this->assertDatabaseHas('social_groups', [
+            'id' => $group->id,
+            'name' => 'Kelompok B',
+        ]);
 
         $this->actingAs($chronicler)
             ->delete("/social-groups/{$group->id}")
             ->assertRedirect(route('social-groups.index'));
 
-        $this->assertDatabaseMissing('social_groups', ['id' => $group->id]);
+        $this->assertDatabaseMissing('social_groups', [
+            'id' => $group->id,
+        ]);
     }
 
     public function test_index_show_and_edit_pages_render(): void
     {
-        $group = SocialGroup::create(['name' => 'Kelompok Tampil', 'group_type' => 'Komunitas']);
+        $group = SocialGroup::create([
+            'name' => 'Kelompok Tampil',
+            'group_type' => 'Komunitas',
+        ]);
+
         $chronicler = $this->makeUser(Role::CHRONICLER);
 
-        $this->actingAs($chronicler)->get('/social-groups')->assertOk()->assertSee('Kelompok Tampil');
-        $this->actingAs($chronicler)->get("/social-groups/{$group->id}")->assertOk()->assertSee('Kelompok Tampil');
-        $this->actingAs($chronicler)->get("/social-groups/{$group->id}/edit")->assertOk();
+        $this->actingAs($chronicler)
+            ->get('/social-groups')
+            ->assertOk()
+            ->assertSee('Kelompok Tampil');
+
+        $this->actingAs($chronicler)
+            ->get("/social-groups/{$group->id}")
+            ->assertOk()
+            ->assertSee('Kelompok Tampil');
+
+        $this->actingAs($chronicler)
+            ->get("/social-groups/{$group->id}/edit")
+            ->assertOk();
     }
 
     public function test_event_can_be_recorded_with_groups_and_attachments(): void
     {
         Storage::fake('public');
+
         [$chronicler, $region, $classification] = $this->recordingSetup();
-        $group = SocialGroup::create(['name' => 'Kelompok A', 'group_type' => 'Komunitas']);
+
+        $group = SocialGroup::create([
+            'name' => 'Kelompok A',
+            'group_type' => 'Komunitas',
+        ]);
 
         $this->actingAs($chronicler)
             ->post('/events/record', $this->eventPayload($region, $classification, [
@@ -129,7 +174,12 @@ class SocialGroupTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $event = Event::firstOrFail();
-        $this->assertSame([$group->id], $event->socialGroups()->pluck('social_groups.id')->all());
+
+        $this->assertSame(
+            [$group->id],
+            $event->socialGroups()->pluck('social_groups.id')->all()
+        );
+
         $this->assertCount(2, $event->attachments);
 
         foreach ($event->attachments as $attachment) {
@@ -147,6 +197,7 @@ class SocialGroupTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $event = Event::firstOrFail();
+
         $this->assertCount(0, $event->socialGroups);
         $this->assertCount(0, $event->attachments);
     }
@@ -154,11 +205,14 @@ class SocialGroupTest extends TestCase
     public function test_non_image_attachment_is_rejected(): void
     {
         Storage::fake('public');
+
         [$chronicler, $region, $classification] = $this->recordingSetup();
 
         $this->actingAs($chronicler)
             ->post('/events/record', $this->eventPayload($region, $classification, [
-                'attachments' => [UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf')],
+                'attachments' => [
+                    UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+                ],
             ]))
             ->assertSessionHasErrors('attachments.0');
 
@@ -169,11 +223,14 @@ class SocialGroupTest extends TestCase
     public function test_attachment_larger_than_5mb_is_rejected(): void
     {
         Storage::fake('public');
+
         [$chronicler, $region, $classification] = $this->recordingSetup();
 
         $this->actingAs($chronicler)
             ->post('/events/record', $this->eventPayload($region, $classification, [
-                'attachments' => [UploadedFile::fake()->image('besar.jpg')->size(6000)],
+                'attachments' => [
+                    UploadedFile::fake()->image('besar.jpg')->size(6000),
+                ],
             ]))
             ->assertSessionHasErrors('attachments.0');
 
@@ -183,15 +240,19 @@ class SocialGroupTest extends TestCase
     public function test_more_than_ten_attachments_are_rejected(): void
     {
         Storage::fake('public');
+
         [$chronicler, $region, $classification] = $this->recordingSetup();
 
         $files = [];
+
         for ($i = 0; $i < 11; $i++) {
             $files[] = UploadedFile::fake()->image("bukti{$i}.jpg");
         }
 
         $this->actingAs($chronicler)
-            ->post('/events/record', $this->eventPayload($region, $classification, ['attachments' => $files]))
+            ->post('/events/record', $this->eventPayload($region, $classification, [
+                'attachments' => $files,
+            ]))
             ->assertSessionHasErrors('attachments');
 
         $this->assertDatabaseCount('events', 0);
@@ -212,7 +273,11 @@ class SocialGroupTest extends TestCase
 
     public function test_event_form_lists_social_groups(): void
     {
-        SocialGroup::create(['name' => 'Kelompok Pilihan', 'group_type' => 'PKK']);
+        SocialGroup::create([
+            'name' => 'Kelompok Pilihan',
+            'group_type' => 'PKK',
+        ]);
+
         [$chronicler] = $this->recordingSetup();
 
         $this->actingAs($chronicler)
@@ -221,11 +286,19 @@ class SocialGroupTest extends TestCase
             ->assertSee('Kelompok Pilihan');
     }
 
-        public function test_analyst_sees_groups_and_attachments_on_verification_page(): void
+    public function test_analyst_sees_groups_and_attachments_on_verification_page(): void
     {
-        $event = Event::factory()->create(['title' => 'Event Dengan Bukti']);
-        $group = SocialGroup::create(['name' => 'Kelompok Bukti', 'group_type' => 'PKK']);
+        $event = Event::factory()->create([
+            'title' => 'Event Dengan Bukti',
+        ]);
+
+        $group = SocialGroup::create([
+            'name' => 'Kelompok Bukti',
+            'group_type' => 'PKK',
+        ]);
+
         $event->socialGroups()->attach($group->id);
+
         $event->attachments()->create([
             'file_path' => 'event-attachments/bukti-uji.jpg',
             'original_name' => 'bukti-uji.jpg',
@@ -251,19 +324,34 @@ class SocialGroupTest extends TestCase
             ->assertSee('Pencatat tidak menautkan kelompok sosial.')
             ->assertSee('Pencatat tidak melampirkan foto bukti.');
     }
-    
+
     /** @return array{0: User, 1: Region, 2: EventClassification} */
     private function recordingSetup(): array
     {
         $chronicler = $this->makeUser(Role::CHRONICLER);
-        $region = Region::create(['code' => 'T-1', 'name' => 'Wilayah Uji']);
-        RegionAssignment::create(['region_id' => $region->id, 'chronicler_id' => $chronicler->id]);
 
-        return [$chronicler, $region, EventClassification::factory()->create()];
+        $region = Region::create([
+            'code' => 'T-1',
+            'name' => 'Wilayah Uji',
+        ]);
+
+        RegionAssignment::create([
+            'region_id' => $region->id,
+            'chronicler_id' => $chronicler->id,
+        ]);
+
+        return [
+            $chronicler,
+            $region,
+            EventClassification::factory()->create(),
+        ];
     }
 
-    private function eventPayload(Region $region, EventClassification $classification, array $extra = []): array
-    {
+    private function eventPayload(
+        Region $region,
+        EventClassification $classification,
+        array $extra = []
+    ): array {
         return array_merge([
             'title' => 'Event uji PBI 5',
             'description' => 'Deskripsi uji',
@@ -272,6 +360,7 @@ class SocialGroupTest extends TestCase
             'longitude' => 107.6191,
             'region_id' => $region->id,
             'event_classification_id' => $classification->id,
+            'source_type' => Event::SOURCE_DIRECT,
         ], $extra);
     }
 

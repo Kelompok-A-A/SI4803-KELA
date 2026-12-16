@@ -51,11 +51,16 @@ class EventClassificationChoiceTest extends TestCase
         [$chronicler, $region] = $this->setup_chronicler();
 
         $this->actingAs($chronicler)
-            ->post('/events/record', $this->payload($region, ['event_classification_id' => $classification->id]))
+            ->post('/events/record', $this->payload($region, [
+                'event_classification_id' => $classification->id,
+            ]))
             ->assertRedirect(route('events.record.index'))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame($classification->id, Event::firstOrFail()->event_classification_id);
+        $this->assertSame(
+            $classification->id,
+            Event::firstOrFail()->event_classification_id
+        );
 
         $this->actingAs($chronicler)
             ->get('/events/record')
@@ -68,7 +73,9 @@ class EventClassificationChoiceTest extends TestCase
         [$chronicler, $region] = $this->setup_chronicler();
 
         $this->actingAs($chronicler)
-            ->post('/events/record', $this->payload($region, ['event_classification_id' => '']))
+            ->post('/events/record', $this->payload($region, [
+                'event_classification_id' => '',
+            ]))
             ->assertSessionHasErrors('event_classification_id');
 
         $this->assertDatabaseCount('events', 0);
@@ -79,7 +86,9 @@ class EventClassificationChoiceTest extends TestCase
         [$chronicler, $region] = $this->setup_chronicler();
 
         $this->actingAs($chronicler)
-            ->post('/events/record', $this->payload($region, ['event_classification_id' => 9999]))
+            ->post('/events/record', $this->payload($region, [
+                'event_classification_id' => 9999,
+            ]))
             ->assertSessionHasErrors('event_classification_id');
 
         $this->assertDatabaseCount('events', 0);
@@ -90,19 +99,34 @@ class EventClassificationChoiceTest extends TestCase
         $classification = EventClassification::create(['name' => 'Kejadian']);
         [$chronicler] = $this->setup_chronicler();
 
-        $this->actingAs($chronicler)->get('/admin/event-classifications')->assertForbidden();
         $this->actingAs($chronicler)
-            ->post('/admin/event-classifications', ['name' => 'Buatan Chronicler'])
+            ->get('/admin/event-classifications')
             ->assertForbidden();
+
         $this->actingAs($chronicler)
-            ->put("/admin/event-classifications/{$classification->id}", ['name' => 'Diubah'])
+            ->post('/admin/event-classifications', [
+                'name' => 'Buatan Chronicler',
+            ])
             ->assertForbidden();
+
+        $this->actingAs($chronicler)
+            ->put("/admin/event-classifications/{$classification->id}", [
+                'name' => 'Diubah',
+            ])
+            ->assertForbidden();
+
         $this->actingAs($chronicler)
             ->delete("/admin/event-classifications/{$classification->id}")
             ->assertForbidden();
 
-        $this->assertDatabaseHas('event_classifications', ['id' => $classification->id, 'name' => 'Kejadian']);
-        $this->assertDatabaseMissing('event_classifications', ['name' => 'Buatan Chronicler']);
+        $this->assertDatabaseHas('event_classifications', [
+            'id' => $classification->id,
+            'name' => 'Kejadian',
+        ]);
+
+        $this->assertDatabaseMissing('event_classifications', [
+            'name' => 'Buatan Chronicler',
+        ]);
     }
 
     public function test_chronicler_menu_has_no_separate_classification_item(): void
@@ -121,8 +145,15 @@ class EventClassificationChoiceTest extends TestCase
         $chronicler = User::factory()->create();
         $chronicler->assignRole(Role::CHRONICLER);
 
-        $region = Region::create(['code' => 'T-1', 'name' => 'Wilayah Uji']);
-        RegionAssignment::create(['region_id' => $region->id, 'chronicler_id' => $chronicler->id]);
+        $region = Region::create([
+            'code' => 'T-1',
+            'name' => 'Wilayah Uji',
+        ]);
+
+        RegionAssignment::create([
+            'region_id' => $region->id,
+            'chronicler_id' => $chronicler->id,
+        ]);
 
         return [$chronicler, $region];
     }
@@ -131,10 +162,12 @@ class EventClassificationChoiceTest extends TestCase
     {
         return array_merge([
             'title' => 'Event uji PBI 6',
+            'description' => 'Kronologi event uji PBI 6',
             'occurred_at' => now('Asia/Jakarta')->subHour()->format('Y-m-d\TH:i'),
             'latitude' => -6.9175,
             'longitude' => 107.6191,
             'region_id' => $region->id,
+            'source_type' => Event::SOURCE_DIRECT,
         ], $extra);
     }
 }
