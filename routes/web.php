@@ -7,6 +7,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RegionAssignmentController;
 use App\Http\Controllers\EventRecordController;
+use App\Http\Controllers\ScrapedArticleController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -75,3 +76,11 @@ Route::middleware(['auth', 'role:analyst'])
     });
 
 require __DIR__.'/auth.php';
+    //PBI 10
+    Route::get('/community-chronicler', [ScrapedArticleController::class, 'index'])
+    ->name('scraped-articles.index');
+    // Menyimpan postingan Instagram dan Facebook
+    Route::middleware(['auth', 'role:chronicler'])->group(function () {
+        Route::post('/community-chronicler/social-posts', [ScrapedArticleController::class, 'storeSocialPost'])
+            ->name('scraped-articles.social-posts.store');
+    });
