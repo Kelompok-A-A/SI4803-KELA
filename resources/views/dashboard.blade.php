@@ -1,19 +1,28 @@
+@php
+    $displayRole = match (Auth::user()->currentRoleValue()) {
+        \App\Models\Role::ADMIN => 'Admin',
+        default => Auth::user()->role_label,
+    };
+@endphp
+
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {{ __('Dashboard') }}
         </h2>
     </x-slot>
 
-    <div class="py-10">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-                <p class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                    {{ __('Welcome back, :name', ['name' => \Illuminate\Support\Str::before(Auth::user()->name, ' ')]) }}
-                </p>
-                <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                    {{ __("You're logged in!") }}
-                </p>
+    <div class="py-12">
+        <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="p-6 text-gray-900 dark:text-gray-100">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">
+                        Welcome back, {{ $displayRole }}
+                    </h3>
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        {{ __("You're logged in!") }}
+                    </p>
+                </div>
             </div>
         </div>
     </div>

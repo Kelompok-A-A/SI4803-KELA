@@ -35,21 +35,18 @@ return [
         ],
     ],
 
-    // YouTube Data API
-    'youtube' => [
-        'key' => env('YOUTUBE_API_KEY'),
+        // PBI 11: layanan AI (API kompatibel OpenAI; bisa diganti penyedia lewat .env).
+    'ai' => [
+        'base_url' => env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
+        'key' => env('AI_API_KEY'),
+        'model' => env('AI_MODEL', 'gemini-flash-lite-latest'),
+        'timeout' => (int) env('AI_TIMEOUT', 30),
     ],
 
-    // Instagram Graph API
-    'instagram' => [
-        'access_token' => env('INSTAGRAM_ACCESS_TOKEN'),
-        'user_id' => env('INSTAGRAM_USER_ID'),
-    ],
-
-    // Facebook Graph API
-    'facebook' => [
-        'page_id' => env('FACEBOOK_PAGE_ID'),
-        'access_token' => env('FACEBOOK_PAGE_ACCESS_TOKEN'),
+    // PBI 11: geocoding nama lokasi menjadi koordinat (Nominatim OpenStreetMap).
+    'geocoder' => [
+        'url' => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org/search'),
+        'email' => env('GEOCODER_EMAIL'),
     ],
 
 ];

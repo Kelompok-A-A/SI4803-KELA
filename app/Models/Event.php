@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 
 class Event extends Model
 {
@@ -23,9 +26,31 @@ class Event extends Model
         self::STATUS_REJECTED => 'Ditolak',
     ];
 
+    /** Batas Kota Bandung; sama dengan MapComparisonController::BANDUNG (peta analyst). */
+    public const BANDUNG_BOUNDS = [
+        'lat_min' => -7.05,
+        'lat_max' => -6.82,
+        'lng_min' => 107.52,
+        'lng_max' => 107.76,
+    ];
+
+    public const SOURCE_NEWS = 'news';
+    public const SOURCE_SOCIAL = 'social_media';
+    /** Pengamatan langsung: tanpa nama sumber dan tautan. */
+    public const SOURCE_DIRECT = 'direct';
+
+    public const SOURCE_LABELS = [
+        self::SOURCE_NEWS => 'Berita media mainstream',
+        self::SOURCE_SOCIAL => 'Media sosial',
+        self::SOURCE_DIRECT => 'Pengamatan langsung (tanpa tautan)',
+    ];
+
     protected $fillable = [
         'title',
         'description',
+        'source_name',
+        'source_type',
+        'source_url',
         'occurred_at',
         'latitude',
         'longitude',
@@ -53,6 +78,28 @@ class Event extends Model
         return $this->belongsTo(Region::class);
     }
 
+    public function socialActors(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            SocialActor::class,
+            'event_social_actor'
+        )->withPivot('participation_role')
+     ->withTimestamps();
+    }
+
+        /** PBI 5: kelompok sosial yang terlibat dalam event ini. */
+    public function socialGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(SocialGroup::class, 'event_social_group')
+            ->withTimestamps();
+    }
+
+    /** PBI 5: foto bukti pendukung event ini. */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(EventAttachment::class);
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -68,6 +115,11 @@ class Event extends Model
         return $this->status === self::STATUS_PENDING;
     }
 
+    public function sourceLabel(): string
+    {
+        return self::SOURCE_LABELS[$this->source_type] ?? '-';
+    }
+
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->status] ?? ucfirst($this->status);
@@ -77,6 +129,7 @@ class Event extends Model
     {
         return $query->where('status', self::STATUS_PENDING);
     }
+    
 
     /**
      * Hanya event yang sudah divalidasi analis yang boleh masuk analisis.

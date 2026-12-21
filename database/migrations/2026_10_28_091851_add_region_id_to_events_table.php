@@ -14,11 +14,16 @@ return new class extends Migration
     {
         Schema::table('events', function (Blueprint $table) {
             if (! Schema::hasColumn('events', 'region_id')) {
-                $table->foreignId('region_id')
+                $table->unsignedBigInteger('region_id')
                     ->nullable()
-                    ->after('longitude')
-                    ->constrained('regions')
-                    ->nullOnDelete();
+                    ->after('longitude');
+
+                if (Schema::hasTable('regions')) {
+                    $table->foreign('region_id')
+                        ->references('id')
+                        ->on('regions')
+                        ->nullOnDelete();
+                }
             }
         });
     }
@@ -27,7 +32,12 @@ return new class extends Migration
     {
         Schema::table('events', function (Blueprint $table) {
             if (Schema::hasColumn('events', 'region_id')) {
-                $table->dropForeign(['region_id']);
+                try {
+                    $table->dropForeign(['region_id']);
+                } catch (\Throwable $e) {
+                    // Abaikan jika foreign key belum sempat dibuat
+                }
+
                 $table->dropColumn('region_id');
             }
         });

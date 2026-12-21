@@ -56,6 +56,45 @@
                     </div>
                 </dl>
 
+                                <div class="space-y-5 border-t border-slate-200 pt-5 dark:border-slate-800">
+                    <div>
+                        <h4 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Kelompok sosial yang terlibat</h4>
+                        @forelse ($event->socialGroups as $group)
+                            @if ($loop->first)
+                                <ul class="mt-2 flex flex-wrap gap-2">
+                            @endif
+                                <li class="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-800 dark:bg-teal-500/10 dark:text-teal-300">
+                                    {{ $group->name }} ({{ $group->group_type }})
+                                </li>
+                            @if ($loop->last)
+                                </ul>
+                            @endif
+                        @empty
+                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Pencatat tidak menautkan kelompok sosial.</p>
+                        @endforelse
+                    </div>
+
+                    <div>
+                        <h4 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Foto bukti pendukung</h4>
+                        @forelse ($event->attachments as $attachment)
+                            @if ($loop->first)
+                                <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            @endif
+                                @php($photoUrl = asset('storage/'.$attachment->file_path))                                <a href="{{ $photoUrl }}" target="_blank" rel="noopener"
+                                   class="block focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
+                                    <img src="{{ $photoUrl }}" alt="{{ $attachment->original_name }}" loading="lazy"
+                                         class="h-32 w-full rounded-xl border border-slate-200 object-cover dark:border-slate-700">
+                                    <span class="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">{{ $attachment->original_name }}</span>
+                                </a>
+                            @if ($loop->last)
+                                </div>
+                            @endif
+                        @empty
+                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Pencatat tidak melampirkan foto bukti.</p>
+                        @endforelse
+                    </div>
+                </div>
+
                 @if ($event->isPending())
                     <div class="space-y-4 border-t border-slate-200 pt-5 dark:border-slate-800">
                         <form method="POST" action="{{ route('events.verification.approve', $event) }}">

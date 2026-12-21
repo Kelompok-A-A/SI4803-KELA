@@ -31,7 +31,7 @@ return [
         // Community Chronicler
         [
             'label'       => 'Catat event sosial',
-            'description' => 'Catat event beserta koordinat lokasi dan waktu kejadian.',
+            'description' => 'Catat event beserta lokasi, waktu, dan klasifikasi (kejadian, prestasi, atau inovasi).',
             'route'       => 'events.record.index',
             'roles'       => ['chronicler'],
         ],
@@ -46,21 +46,23 @@ return [
         [
             'label'       => 'Profil kelompok sosial',
             'description' => 'Tambah profil kelompok sosial dan lampiran bukti pendukung.',
-            'route'       => null,
-            'roles'       => ['chronicler'],
-        ],
-        [
-            'label'       => 'Klasifikasi event',
-            'description' => 'Tandai event sebagai kejadian, prestasi, atau inovasi.',
-            'route'       => null,
+            'route'       => 'social-groups.index',
             'roles'       => ['chronicler'],
         ],
 
-        // Spatial-Temporal Analyst
+
+        
+                // Spatial-Temporal Analyst
         [
             'label'       => 'Penugasan pencatat',
             'description' => 'Tugaskan pencatat ke wilayah tertentu.',
             'route'       => 'region-assignments.index',
+            'roles'       => ['analyst'],
+        ],
+        [
+            'label'       => 'Pemetaan AI',
+            'description' => 'Petakan berita atau catatan lapangan menjadi event dengan bantuan AI.',
+            'route'       => 'ai-mapping.index',
             'roles'       => ['analyst'],
         ],
         [
@@ -78,7 +80,7 @@ return [
         [
             'label'       => 'Perbandingan peta multi-temporal',
             'description' => 'Bandingkan peta antarperiode waktu.',
-            'route'       => null,
+            'route'       => 'events.map-comparison.index',
             'roles'       => ['analyst'],
         ],
         [
@@ -98,13 +100,13 @@ return [
         [
             'label'       => 'Peta sebaran prestasi & inovasi',
             'description' => 'Lihat sebaran prestasi dan inovasi di peta.',
-            'route'       => null,
+            'route'       => 'leader.achievement-map.index',
             'roles'       => ['leader'],
         ],
         [
             'label'       => 'Peringkat wilayah',
             'description' => 'Lihat wilayah yang perlu mendapat perhatian.',
-            'route'       => null,
+            'route'       => 'leader.region-ranking.index',
             'roles'       => ['leader'],
         ],
         [
