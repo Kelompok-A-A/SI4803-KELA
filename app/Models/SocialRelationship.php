@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SocialRelationship extends Model
 {
@@ -11,6 +12,7 @@ class SocialRelationship extends Model
         'source_actor_id',
         'target_actor_id',
         'relationship_type',
+        'current_status',
         'started_at',
         'ended_at',
         'notes',
@@ -47,5 +49,13 @@ class SocialRelationship extends Model
             User::class,
             'created_by'
         );
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(
+            SocialRelationshipHistory::class,
+            'social_relationship_id'
+        )->orderBy('changed_at', 'desc');
     }
 }

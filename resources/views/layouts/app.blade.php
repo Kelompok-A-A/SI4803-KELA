@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -13,13 +14,21 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <style>body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }</style>
+
+        <style>
+            body {
+                font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+            }
+        </style>
     </head>
+
     <body class="antialiased text-slate-900 dark:text-slate-100">
         <div class="min-h-screen bg-slate-50 dark:bg-slate-950">
+
+            {{-- Navigation --}}
             @include('layouts.navigation')
 
-            <!-- Page Heading -->
+            {{-- Page Heading --}}
             @isset($header)
                 <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                     <div class="max-w-5xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
@@ -28,10 +37,15 @@
                 </header>
             @endisset
 
-            <!-- Page Content -->
+            {{-- Page Content --}}
             <main>
-                {{ $slot }}
+                {{-- Mendukung Laravel Blade Component --}}
+                {{ $slot ?? '' }}
+
+                {{-- Mendukung Blade Section --}}
+                @yield('content')
             </main>
+
         </div>
     </body>
 </html>
