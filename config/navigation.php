@@ -35,6 +35,14 @@ return [
             'route'       => 'events.record.index',
             'roles'       => ['chronicler'],
         ],
+
+        [
+            'label'       => 'Radar Warga',
+            'description' => 'Kumpulkan dan telusuri informasi berita dari berbagai sumber menggunakan web crawling.',
+            'route'       => 'scraped-articles.index',
+            'roles'       => ['chronicler'],
+        ],
+
         [
             'label'       => 'Profil kelompok sosial',
             'description' => 'Tambah profil kelompok sosial dan lampiran bukti pendukung.',

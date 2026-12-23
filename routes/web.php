@@ -13,6 +13,8 @@ use App\Http\Controllers\EventVerificationController;
 use App\Http\Controllers\MapComparisonController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegionAssignmentController;
+use App\Http\Controllers\EventRecordController;
+use App\Http\Controllers\ScrapedArticleController;
 use App\Http\Controllers\SocialDynamicsController;
 use App\Http\Controllers\SocialGroupController;
 use App\Http\Controllers\LeaderTrackRecordController;
