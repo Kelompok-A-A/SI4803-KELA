@@ -2,32 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Event;
+use App\Http\Requests\MorphogeneticPeriodRequest;
 use App\Models\SocialActor;
 use App\Models\SocialRelationship;
+use App\Services\Morphogenetic\MorphogeneticAnalysisService;
 use App\Services\SocialIntelligence\NetworkSnapshotService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class CommunityLeaderMorphogeneticController extends Controller
 {
     protected NetworkSnapshotService $snapshotService;
 
-    public function __construct(NetworkSnapshotService $snapshotService)
-    {
+    protected MorphogeneticAnalysisService $analysis;
+
+    public function __construct(
+        NetworkSnapshotService $snapshotService,
+        MorphogeneticAnalysisService $analysis
+    ) {
         $this->snapshotService = $snapshotService;
+        $this->analysis = $analysis;
     }
 
-    public function index(Request $request)
+    public function index(MorphogeneticPeriodRequest $request)
     {
         $validated = $request->validate([
-            'start_date' => ['nullable', 'date'],
-            'end_date' => [
-                'nullable',
-                'date',
-                'after_or_equal:start_date',
-            ],
             'first_snapshot_id' => [
                 'nullable',
                 'integer',
@@ -41,20 +39,16 @@ class CommunityLeaderMorphogeneticController extends Controller
             ],
         ]);
 
-        $startDate = isset($validated['start_date'])
-            ? Carbon::parse($validated['start_date'])->startOfDay()
-            : now()->copy()->subDays(29)->startOfDay();
+        $startDate = $request->startDate();
+        $endDate = $request->endDate();
 
-        $endDate = isset($validated['end_date'])
-            ? Carbon::parse($validated['end_date'])->endOfDay()
-            : now()->endOfDay();
+        // Analisis morfogenetik T1, T2, dan T3
+        $analysisData = $this->analysis->analyze(
+            $startDate,
+            $endDate
+        );
 
-        /*
-        |--------------------------------------------------------------------------
-        | SNAPSHOT COMPARISON
-        |--------------------------------------------------------------------------
-        */
-
+        // Network Snapshot
         $snapshots = $this->snapshotService->getSnapshots(100);
 
         $snapshotComparison = null;
@@ -69,169 +63,29 @@ class CommunityLeaderMorphogeneticController extends Controller
             );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | T1 - STRUCTURAL CONDITIONING
-        |--------------------------------------------------------------------------
-        */
-
-        $actorsAtStartQuery = SocialActor::query()
-            ->where('created_at', '<=', $startDate);
-
-        $actorsAtStart = (clone $actorsAtStartQuery)->count();
-
-        $relationshipsAtStartQuery = $this->activeRelationshipsAt($startDate);
-
-        $relationshipsAtStart = (clone $relationshipsAtStartQuery)->count();
-
-        $actorTypesAtStart = (clone $actorsAtStartQuery)
-            ->select('actor_type', DB::raw('COUNT(*) as total'))
-            ->groupBy('actor_type')
-            ->orderByDesc('total')
-            ->get();
-
-        $actorCategoriesAtStart = (clone $actorsAtStartQuery)
-            ->select('category', DB::raw('COUNT(*) as total'))
-            ->groupBy('category')
-            ->orderByDesc('total')
-            ->limit(6)
-            ->get();
-
-        /*
-        |--------------------------------------------------------------------------
-        | T2 - SOCIAL INTERACTION
-        |--------------------------------------------------------------------------
-        */
-
-        $eventsInPeriod = Event::query()
-            ->approved()
-            ->whereBetween('occurred_at', [$startDate, $endDate])
-            ->count();
-
-        $eventActorsInPeriod = DB::table('event_social_actor')
-            ->join(
-                'events',
-                'events.id',
-                '=',
-                'event_social_actor.event_id'
-            )
-            ->where('events.status', Event::STATUS_APPROVED)
-            ->whereBetween('events.occurred_at', [$startDate, $endDate])
-            ->distinct()
-            ->count('event_social_actor.social_actor_id');
-
-        $newActorsInPeriod = SocialActor::query()
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
-
-        $newRelationships = SocialRelationship::query()
-            ->whereDate('started_at', '>=', $startDate->toDateString())
-            ->whereDate('started_at', '<=', $endDate->toDateString())
-            ->count();
-
-        $endedRelationships = SocialRelationship::query()
-            ->whereDate('ended_at', '>=', $startDate->toDateString())
-            ->whereDate('ended_at', '<=', $endDate->toDateString())
-            ->count();
-
-        $interactionTypes = SocialRelationship::query()
-            ->whereDate('started_at', '>=', $startDate->toDateString())
-            ->whereDate('started_at', '<=', $endDate->toDateString())
-            ->select('relationship_type', DB::raw('COUNT(*) as total'))
-            ->groupBy('relationship_type')
-            ->orderByDesc('total')
-            ->get();
-
-        /*
-        |--------------------------------------------------------------------------
-        | T3 - STRUCTURAL ELABORATION
-        |--------------------------------------------------------------------------
-        */
-
-        $actorsAtEnd = SocialActor::query()
-            ->where('created_at', '<=', $endDate)
-            ->count();
-
-        $relationshipsAtEnd = $this->activeRelationshipsAt($endDate)
-            ->count();
-
-        $netActorChange = $actorsAtEnd - $actorsAtStart;
-
-        $netRelationshipChange =
-            $relationshipsAtEnd - $relationshipsAtStart;
-
-        /*
-        |--------------------------------------------------------------------------
-        | NETWORK ANALYSIS
-        |--------------------------------------------------------------------------
-        */
-
+        // Analisis jaringan sosial
         $networkAnalysis = $this->analyzeNetwork(
             $endDate,
-            $actorsAtEnd,
-            $relationshipsAtEnd
+            $analysisData['actorsAtEnd'],
+            $analysisData['relationshipsAtEnd']
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | STRUCTURAL INTERPRETATION
-        |--------------------------------------------------------------------------
-        */
-
-        $structuralInterpretation = $this->interpretChange(
-            $netActorChange,
-            $netRelationshipChange,
-            $eventsInPeriod,
-            $newRelationships,
-            $endedRelationships,
-            $networkAnalysis
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | SNAPSHOT INSIGHT
-        |--------------------------------------------------------------------------
-        */
-
+        // Interpretasi perbandingan snapshot
         $snapshotInsight = $snapshotComparison
             ? $this->interpretSnapshotComparison($snapshotComparison)
             : null;
 
-        return view('dashboard.morphogenetic', [
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-
-            // T1
-            'actorsAtStart' => $actorsAtStart,
-            'relationshipsAtStart' => $relationshipsAtStart,
-            'actorTypesAtStart' => $actorTypesAtStart,
-            'actorCategoriesAtStart' => $actorCategoriesAtStart,
-
-            // T2
-            'eventsInPeriod' => $eventsInPeriod,
-            'eventActorsInPeriod' => $eventActorsInPeriod,
-            'newActorsInPeriod' => $newActorsInPeriod,
-            'newRelationships' => $newRelationships,
-            'endedRelationships' => $endedRelationships,
-            'interactionTypes' => $interactionTypes,
-
-            // T3
-            'actorsAtEnd' => $actorsAtEnd,
-            'relationshipsAtEnd' => $relationshipsAtEnd,
-            'netActorChange' => $netActorChange,
-            'netRelationshipChange' => $netRelationshipChange,
-
-            // Network
-            'networkAnalysis' => $networkAnalysis,
-
-            // Snapshot
-            'snapshots' => $snapshots,
-            'snapshotComparison' => $snapshotComparison,
-            'snapshotInsight' => $snapshotInsight,
-
-            // Interpretation
-            'structuralInterpretation' => $structuralInterpretation,
-        ]);
+        return view('dashboard.morphogenetic', array_merge(
+            $analysisData,
+            [
+                'startDate' => $startDate,
+                'endDate' => $endDate,
+                'networkAnalysis' => $networkAnalysis,
+                'snapshots' => $snapshots,
+                'snapshotComparison' => $snapshotComparison,
+                'snapshotInsight' => $snapshotInsight,
+            ]
+        ));
     }
 
     /**
@@ -242,11 +96,19 @@ class CommunityLeaderMorphogeneticController extends Controller
         return SocialRelationship::query()
             ->where(function ($query) use ($date) {
                 $query->whereNull('started_at')
-                    ->orWhereDate('started_at', '<=', $date->toDateString());
+                    ->orWhereDate(
+                        'started_at',
+                        '<=',
+                        $date->toDateString()
+                    );
             })
             ->where(function ($query) use ($date) {
                 $query->whereNull('ended_at')
-                    ->orWhereDate('ended_at', '>=', $date->toDateString());
+                    ->orWhereDate(
+                        'ended_at',
+                        '>=',
+                        $date->toDateString()
+                    );
             });
     }
 
@@ -335,7 +197,10 @@ class CommunityLeaderMorphogeneticController extends Controller
             'isolated_actors' => $isolatedActors,
             'most_connected_actors' => $mostConnectedActors,
             'average_degree' => $actorCount > 0
-                ? round(($validRelationshipCount * 2) / $actorCount, 2)
+                ? round(
+                    ($validRelationshipCount * 2) / $actorCount,
+                    2
+                )
                 : 0,
         ];
     }
@@ -373,65 +238,6 @@ class CommunityLeaderMorphogeneticController extends Controller
             'status_changes' => $summary['status_change_count'],
             'type_changes' => $summary['type_change_count'],
             'direction_changes' => $summary['direction_change_count'],
-        ];
-    }
-
-    /**
-     * Interpretasi perubahan sosial berbasis periode.
-     */
-    private function interpretChange(
-        int $actorChange,
-        int $relationshipChange,
-        int $events,
-        int $newRelationships,
-        int $endedRelationships,
-        array $network
-    ): array {
-        if (
-            $events === 0 &&
-            $newRelationships === 0 &&
-            $endedRelationships === 0 &&
-            $actorChange === 0
-        ) {
-            return [
-                'title' => 'Aktivitas perubahan belum teridentifikasi',
-                'description' => 'Belum ditemukan aktivitas event atau perubahan aktor dan hubungan yang tercatat selama periode ini.',
-                'tone' => 'neutral',
-            ];
-        }
-
-        if ($relationshipChange > 0) {
-            $title = 'Struktur hubungan menunjukkan perluasan';
-
-            $description =
-                "Hubungan aktif bertambah sebanyak {$relationshipChange}. "
-                . "Terdapat {$newRelationships} hubungan baru dan "
-                . "{$endedRelationships} hubungan berakhir.";
-        } elseif ($relationshipChange < 0) {
-            $title = 'Struktur hubungan menunjukkan penyusutan';
-
-            $description =
-                'Hubungan aktif berkurang sebanyak '
-                . abs($relationshipChange)
-                . ". Terdapat {$newRelationships} hubungan baru dan "
-                . "{$endedRelationships} hubungan berakhir.";
-        } else {
-            $title = 'Jumlah hubungan aktif relatif stabil';
-
-            $description =
-                "Jumlah hubungan aktif tidak berubah secara bersih. "
-                . "Tercatat {$newRelationships} hubungan baru dan "
-                . "{$endedRelationships} hubungan berakhir.";
-        }
-
-        $description .=
-            " Jumlah aktor berubah sebanyak {$actorChange}. "
-            . "Terdapat {$network['isolated_count']} aktor tanpa hubungan tercatat.";
-
-        return [
-            'title' => $title,
-            'description' => $description,
-            'tone' => 'neutral',
         ];
     }
 }

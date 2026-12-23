@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class SocialRelationship extends Model
 {
@@ -25,6 +27,37 @@ class SocialRelationship extends Model
             'started_at' => 'date',
             'ended_at' => 'date',
         ];
+    }
+
+    public function scopeActiveAt(Builder $query, Carbon $date): Builder
+    {
+        $day = $date->toDateString();
+
+        return $query
+            ->where(fn ($q) => $q->whereNull('started_at')
+                ->orWhereDate('started_at', '<=', $day))
+            ->where(fn ($q) => $q->whereNull('ended_at')
+                ->orWhereDate('ended_at', '>=', $day));
+    }
+
+    public function scopeStartedBetween(
+        Builder $query,
+        Carbon $start,
+        Carbon $end
+    ): Builder {
+        return $query
+            ->whereDate('started_at', '>=', $start->toDateString())
+            ->whereDate('started_at', '<=', $end->toDateString());
+    }
+
+    public function scopeEndedBetween(
+        Builder $query,
+        Carbon $start,
+        Carbon $end
+    ): Builder {
+        return $query
+            ->whereDate('ended_at', '>=', $start->toDateString())
+            ->whereDate('ended_at', '<=', $end->toDateString());
     }
 
     public function sourceActor(): BelongsTo
