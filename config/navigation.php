@@ -50,6 +50,12 @@ return [
             'roles'       => ['analyst'],
         ],
         [
+            'label'       => 'Pemetaan AI',
+            'description' => 'Petakan berita atau catatan lapangan menjadi event dengan bantuan AI.',
+            'route'       => 'ai-mapping.index',
+            'roles'       => ['analyst'],
+        ],
+        [
             'label'       => 'Verifikasi event',
             'description' => 'Setujui atau tolak event yang diinput pencatat.',
             'route'       => 'events.verification.index',

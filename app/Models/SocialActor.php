@@ -46,4 +46,9 @@
                 'target_actor_id'
             );
         }
+
+        public function scopeCreatedUntil(Builder $query, Carbon $date): Builder
+{
+    return $query->where('created_at', '<=', $date);
+}
     }

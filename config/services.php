@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+        // PBI 11: layanan AI (API kompatibel OpenAI; bisa diganti penyedia lewat .env).
+    'ai' => [
+        'base_url' => env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
+        'key' => env('AI_API_KEY'),
+        'model' => env('AI_MODEL', 'gemini-flash-lite-latest'),
+        'timeout' => (int) env('AI_TIMEOUT', 30),
+    ],
+
+    // PBI 11: geocoding nama lokasi menjadi koordinat (Nominatim OpenStreetMap).
+    'geocoder' => [
+        'url' => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org/search'),
+        'email' => env('GEOCODER_EMAIL'),
+    ],
+
 ];
